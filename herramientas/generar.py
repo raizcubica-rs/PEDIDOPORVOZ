@@ -3,7 +3,7 @@
 
 Uso:
     python3 herramientas/generar.py              # todos los negocios
-    python3 herramientas/generar.py mi-negocio   # solo uno
+    python3 herramientas/generar.py mi-negocio   # solo uno (también si tiene "version_fija")
 
 Cada carpeta negocios/<negocio>/ tiene:
     negocio.json      nombre, color y datos de la proforma (ver negocios/_plantilla/)
@@ -281,6 +281,9 @@ def generar(slug):
     logos = [p for p in (origen / "logo.png", origen / "logo.jpg", origen / "logo.jpeg") if p.exists()]
     provisional = not logos
     logo = recortar(Image.open(logos[0])) if logos else logo_iniciales(nombre, colores["marca"])
+    # icono.png: ícono propio de la app (sin tocar la proforma). Lo usa la app genérica n/app/.
+    icono_propio = Image.open(origen / "icono.png").convert("RGBA") if (origen / "icono.png").exists() else None
+    limpio = bool(datos.get("limpio"))
 
     inventario, avisos = None, []
     for nombre_inv in ("inventario.xlsx", "inventario.csv"):
@@ -293,7 +296,8 @@ def generar(slug):
         shutil.rmtree(destino)
     (destino / "icons").mkdir(parents=True)
 
-    negocio = {"nombre": nombre, "logo": "logo-proforma.png"}
+    # App limpia: sin logo en la proforma (el dueño sube el suyo en ⚙), sin inventario ni ventas de ejemplo.
+    negocio = {"nombre": nombre, "logo": "" if limpio and provisional else "logo-proforma.png"}
     for clave_json, clave_app in [("ruc", "ruc"), ("direccion", "direccion"), ("celular", "celular"),
                                   ("dueno", "dueno"), ("ayudante", "ayudante")]:
         if datos.get(clave_json):
@@ -301,6 +305,8 @@ def generar(slug):
     if datos.get("siguiente_proforma"):
         negocio["siguiente"] = int(datos["siguiente_proforma"])
     cfg = {"slug": slug, "db": "pedido-por-voz--" + slug, "marca": colores["marca"], "negocio": negocio}
+    if limpio:
+        cfg["limpio"] = True
     if inventario:
         cfg["inventario"] = inventario
         cfg["ejemplo"] = datos.get("frase_ejemplo") or frase_ejemplo(inventario)
@@ -335,7 +341,15 @@ def generar(slug):
     (destino / "index.html").write_text(html, encoding="utf-8")
 
     # Íconos y logo de la proforma
-    if provisional:
+    if icono_propio:
+        icono_propio.resize((512, 512), Image.LANCZOS).save(destino / "icons/icon-512.png", optimize=True)
+        icono_propio.resize((192, 192), Image.LANCZOS).save(destino / "icons/icon-192.png", optimize=True)
+        mk = Image.new("RGBA", (512, 512), hex_rgb(colores["marca"]) + (255,))
+        chico = icono_propio.resize((410, 410), Image.LANCZOS)
+        mk.alpha_composite(chico, (51, 51))
+        mk.convert("RGB").save(destino / "icons/maskable-512.png", optimize=True)
+        logo.resize((400, 400), Image.LANCZOS).save(destino / "logo-proforma.png", optimize=True)
+    elif provisional:
         # Sin logo todavía: ícono y proforma con las iniciales. Al poner logo.png se reemplazan.
         logo.resize((512, 512), Image.LANCZOS).save(destino / "icons/icon-512.png", optimize=True)
         logo.resize((192, 192), Image.LANCZOS).save(destino / "icons/icon-192.png", optimize=True)
@@ -396,9 +410,13 @@ def main():
             sys.exit(f"No existe negocios/{s}/negocio.json")
     errores = 0
     for s in pedidos or todos:
+        # "version_fija": true en negocio.json congela la app de ese negocio: solo se regenera si la nombras.
+        if not pedidos and (NEGOCIOS / s / "negocio.json").exists() and json.loads((NEGOCIOS / s / "negocio.json").read_text(encoding="utf-8")).get("version_fija") and (SALIDA / s / "index.html").exists():
+            print(f"= {s}: versión fija, no se tocó (para actualizarla: python3 herramientas/generar.py {s})")
+            continue
         try:
             inv, avisos, provisional = generar(s)
-            print(f"✓ {s}: n/{s}/ " + (f"({len(inv)} productos)" if inv else "(inventario de muestra)")
+            print(f"✓ {s}: n/{s}/ " + (f"({len(inv)} productos)" if inv else "(inventario de muestra)" if not json.loads((NEGOCIOS / s / "negocio.json").read_text(encoding="utf-8")).get("limpio") else "(app limpia, sin inventario)")
                   + (" · logo y color provisionales" if provisional else ""))
             for a in avisos:
                 print("   aviso:", a)

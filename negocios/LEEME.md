@@ -43,6 +43,13 @@ Edita su carpeta en `negocios/`, vuelve a correr `python3 herramientas/generar.p
 
 Borra su carpeta en `negocios/` y corre el generador: también borra `n/<negocio>/`. Avisa antes al dueño que descargue un respaldo (⚙ › Descargar respaldo).
 
+## App limpia, ícono propio y versión fija
+
+- `"limpio": true` en `negocio.json`: la app arranca sin inventario de muestra, sin ejemplos y sin logo en la proforma. Es lo que usa `negocios/app/` (la app genérica `n/app/` para instalar en celulares nuevos).
+- `icono.png` (cuadrado, 1024 px): ícono de la app sin tocar el logo de la proforma.
+- `"version_fija": true`: `python3 herramientas/generar.py` (sin nombre) no toca la app de ese negocio. Para actualizarla: `python3 herramientas/generar.py <negocio>`. La versión se ve al final de ⚙.
+- Pasar de la app genérica a la propia: cuando un cliente se afilia, crea su carpeta (nombre, logo, color) y genera. Al abrir su enlace en el mismo celular, la bienvenida ofrece **Traer mis datos** de la app de prueba (ventas, productos, clientes). La app de prueba no se borra.
+
 ## La app de la raíz
 
 `https://raizcubica-rs.github.io/pedidoporvoz/` sigue siendo la app de siempre (Decor Huaranca y la demo), con sus datos donde estaban. `index.html` de la raíz es además la plantilla de todas las apps: un arreglo ahí llega a todos los negocios al volver a generar.

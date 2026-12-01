@@ -22,15 +22,16 @@ const kpiVentas=pg=>pg.evaluate(()=>{renderResumen();return [...document.querySe
   ok(await pg.isVisible("#res-tag .tag-ex")&&!/Ventas0/.test(await kpiVentas(pg)),"Al inicio Resumen muestra ventas de ejemplo, marcadas como ejemplo");
   ok(await pg.isVisible("#res-quitar"),"Junto a “Ventas de ejemplo” hay un botón para quitarlas");
   await pg.click("#btn-config");
-  ok(await pg.isVisible("#cf-ejemplos")&&await pg.isVisible("#cf-reset"),"En ⚙ se ve “Quitar datos de ejemplo” y “Reiniciar demo”");
+  ok(await pg.isVisible("#cf-ejemplos")&&!(await pg.$("#cf-reset")),"En ⚙ se ve “Quitar datos de ejemplo” y ya no “Reiniciar demo”");
 
   // B. Quitar los ejemplos desde ⚙
   await pg.click("#cf-ejemplos");
   ok(/Ventas0/.test(await kpiVentas(pg))&&!(await pg.isVisible("#res-tag .tag-ex")),"Después de quitarlos Resumen queda en 0 ventas y sin la etiqueta de ejemplo",await kpiVentas(pg));
+  ok(await pg.evaluate(()=>!isDemo&&order.length===0),"También se va la proforma de ejemplo");
   ok(await pg.evaluate(()=>!clientes.some(c=>c.ejemplo)&&!pedidos.some(p=>p.ejemplo)),"Se van los clientes y pedidos de ejemplo");
   ok(await pg.evaluate(()=>!datosReporte(hoyISO(0)).ej&&datosReporte(hoyISO(0)).ventas.length===0),"El reporte del día ya no usa ventas de ejemplo");
   await pg.click("#btn-config");
-  ok(!(await pg.isVisible("#cf-reset"))&&await pg.isVisible("#cf-borrar")&&!(await pg.isVisible("#cf-ejemplos")),"“Reiniciar demo” ya no aparece; queda “Borrar todos los datos” con PIN");
+  ok(!(await pg.$("#cf-reset"))&&await pg.isVisible("#cf-borrar")&&!(await pg.isVisible("#cf-ejemplos")),"Ya no se ofrece quitar ejemplos; queda “Empezar de cero”");
 
   // C. Sigue así después de cerrar y abrir la app
   await pg.evaluate(()=>flushStore());await pg.reload();await ready(pg);
