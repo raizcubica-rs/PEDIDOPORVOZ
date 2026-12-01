@@ -75,6 +75,11 @@ body.gated{overflow:hidden}
 .steps i{width:32px;height:5px;border-radius:3px;background:var(--line)}
 .steps i.on{background:var(--brand)}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.9rem;font-weight:700;letter-spacing:.12em;text-align:center;background:var(--surface);border:2px dashed var(--brand);border-radius:var(--r);padding:16px;user-select:all;margin:4px 0}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;box-sizing:border-box;text-align:center}
+a.btn.primary{color:var(--brand-ink)}
+.sheet>*{flex-shrink:0}
+.rep-card{display:flex;flex-direction:column;gap:10px}
+.rep-txt{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:.92rem;max-height:46vh;overflow:auto;margin:10px 0}
 .who{background:transparent;border:none;color:inherit;padding:0;font-size:.82rem;opacity:.92;text-decoration:underline;text-underline-offset:3px}
 .icon-btn{background:transparent;border:1.5px solid currentColor;border-radius:10px;width:44px;height:44px;display:grid;place-items:center;color:inherit;flex:none}
 main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
@@ -319,6 +324,7 @@ dl.ficha dd{margin:0;font-weight:600}
   <section class="view" id="v-resumen" hidden>
     <div class="row between"><h2>Resumen</h2><span id="res-tag" class="own"></span></div>
     <div class="panel vend-only" id="mine"></div>
+    <div class="panel own rep-card"><div><div class="eyebrow">Reporte diario</div><p class="hint">Ventas, lo más vendido, stock bajo y consejos, listo para tu WhatsApp.</p></div><button class="btn primary block" id="btn-reporte">Ver y enviar reporte</button></div>
     <div class="panel own" id="caja"></div>
     <div class="scroller own" id="perbar" role="group" aria-label="Periodo"></div>
     <div class="kpis own" id="kpis"></div>
@@ -535,6 +541,8 @@ function diasDesde(iso){return Math.floor((Date.now()-new Date(iso).getTime())/8
    Los PIN y el código de recuperación se guardan cifrados (SHA-256 con sal) y no viajan en el respaldo.
    Ojo: es un candado local del celular; frena a un vendedor o a un curioso, no a un técnico con el celular. */
 const MAX_VEND=3;
+// append que ignora los null (para botones opcionales)
+const put=(p,...k)=>p.append(...k.filter(x=>x!=null&&x!==false));
 function sha256(str){
   const rr=(v,a)=>(v>>>a)|(v<<(32-a)),K=[],H=[];
   for(let p=2,c=0;c<64;p++){let pr=true;for(let d=2;d*d<=p;d++)if(p%d===0){pr=false;break}if(pr){if(c<8)H[c]=(Math.pow(p,1/2)*4294967296)|0;K[c++]=(Math.pow(p,1/3)*4294967296)|0}}
@@ -583,7 +591,7 @@ function enter(r,id,quiet){
   role=r;vendId=r==="dueno"?null:id;lastAct=Date.now();
   document.body.classList.toggle("vend",r!=="dueno");
   closeGate();renderWho();refresh();
-  if(r==="dueno"&&!quiet)setTimeout(recordarRespaldo,400);
+  if(r==="dueno"&&!quiet)setTimeout(()=>{if(!reporteAlEntrar())recordarRespaldo()},400);
 }
 function closeGate(){if(gateEl){gateEl.remove();gateEl=null;document.body.classList.remove("gated")}}
 function gateCard(){
@@ -593,7 +601,7 @@ function gateCard(){
   const card=el("div",{class:"gate-card"});gateEl.append(card);document.body.append(gateEl);return card;
 }
 function gateTop(card,sub){
-  card.append(el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
+  put(card,el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
 }
 const inicial=s=>(String(s).trim()[0]||"?").toUpperCase();
 function gateWho(nombre,detalle,owner,onclick){
@@ -605,8 +613,8 @@ function showGate(){
   const list=el("div",{class:"gate-list"});
   list.append(gateWho(negocio.dueno,"Dueño · ve todo el negocio",true,()=>pinPaso(negocio.dueno,negocio.acceso.pin,()=>enter("dueno"),true)));
   negocio.vendedores.forEach(v=>list.append(gateWho(v.nombre,"Vendedor"+(v.pin?" · con PIN":""),false,()=>v.pin?pinPaso(v.nombre,v.pin,()=>enter("vendedor",v.id)):enter("vendedor",v.id))));
-  card.append(list);
-  if(!negocio.vendedores.length)card.append(el("p",{class:"hint",style:"text-align:center"},"¿Tienes vendedor? Agrégalo en ⚙ → Quiénes usan la app. Así vende sin ver tus costos ni tus reportes."));
+  put(card,list);
+  if(!negocio.vendedores.length)put(card,el("p",{class:"hint",style:"text-align:center"},"¿Tienes vendedor? Agrégalo en ⚙ → Quiénes usan la app. Así vende sin ver tus costos ni tus reportes."));
 }
 function pinCampo(id,ph){return el("input",{id,class:"pin-in",type:"password",inputmode:"numeric",pattern:"[0-9]*",maxlength:"6",autocomplete:"off",placeholder:ph||"••••"})}
 function pinPaso(nombre,hash,ok,owner){
@@ -616,7 +624,7 @@ function pinPaso(nombre,hash,ok,owner){
     err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"PIN incorrecto";i.value="";i.focus()};
   i.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
   i.addEventListener("input",()=>{if(i.value.length===6)go()});
-  card.append(el("h3",{class:"gate-h"},"Hola, "+nombre),el("label",{class:"field"},"Escribe tu PIN",i),err,
+  put(card,el("h3",{class:"gate-h"},"Hola, "+nombre),el("label",{class:"field"},"Escribe tu PIN",i),err,
     el("button",{class:"btn primary block",onclick:go},"Entrar"),
     owner&&negocio.acceso.rec?el("button",{class:"btn ghost block",onclick:recuperar},"Olvidé mi PIN"):null,
     el("button",{class:"btn ghost block",onclick:showGate},"Volver"));
@@ -628,11 +636,11 @@ function recuperar(){
   const go=()=>{const r=tryPin(negocio.acceso.rec,normCode(i.value));if(r===true){crearPin("Crea tu nuevo PIN",()=>codigoPaso(nuevoCodigo(),"Tu código anterior ya no sirve. Anota este nuevo.",()=>enter("dueno")));return}
     err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"Ese código no es correcto"};
   i.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-  card.append(el("h3",{class:"gate-h"},"Recuperar PIN"),el("p",{class:"hint"},"Escribe el código de recuperación de 8 letras que anotaste cuando creaste tu PIN."),
+  put(card,el("h3",{class:"gate-h"},"Recuperar PIN"),el("p",{class:"hint"},"Escribe el código de recuperación de 8 letras que anotaste cuando creaste tu PIN."),
     el("label",{class:"field"},"Código de recuperación",i),err,el("button",{class:"btn primary block",onclick:go},"Continuar"),el("button",{class:"btn ghost block",onclick:showGate},"Volver"));
   setTimeout(()=>i.focus(),50);
 }
-function pasos(card,n){if(n)card.append(el("div",{class:"steps","aria-label":"Paso "+n+" de 3"},...[1,2,3].map(k=>el("i",{class:k<=n?"on":""}))))}
+function pasos(card,n){if(n)put(card,el("div",{class:"steps","aria-label":"Paso "+n+" de 3"},...[1,2,3].map(k=>el("i",{class:k<=n?"on":""}))))}
 function crearPin(titulo,done,paso){
   const card=gateCard();pasos(card,paso);gateTop(card);
   const a=pinCampo("pin-a"),b=pinCampo("pin-b"),err=el("p",{class:"flag",role:"alert",hidden:true});
@@ -640,13 +648,13 @@ function crearPin(titulo,done,paso){
     if(a.value!==b.value){err.hidden=false;err.textContent="Los dos PIN no coinciden";b.value="";b.focus();return}
     negocio.acceso.pin=mkHash(a.value);save("negocio",negocio);done()};
   b.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-  card.append(el("h3",{class:"gate-h"},titulo),el("p",{class:"hint"},"De 4 a 6 números. Lo pedirá la app cada vez que entres como dueño. No se lo des a tus vendedores."),
+  put(card,el("h3",{class:"gate-h"},titulo),el("p",{class:"hint"},"De 4 a 6 números. Lo pedirá la app cada vez que entres como dueño. No se lo des a tus vendedores."),
     el("label",{class:"field"},"PIN",a),el("label",{class:"field"},"Repite el PIN",b),err,el("button",{class:"btn primary block",onclick:go},"Guardar PIN"));
   setTimeout(()=>a.focus(),50);
 }
 function codigoPaso(code,nota,done,paso){
   const card=gateCard();pasos(card,paso);gateTop(card);
-  card.append(el("h3",{class:"gate-h"},"Anota tu código de recuperación"),el("p",{class:"hint"},"Si olvidas tu PIN, con este código creas uno nuevo sin perder nada. Anótalo en un papel o tómale foto y guárdalo fuera de este celular."+(nota?" "+nota:"")),
+  put(card,el("h3",{class:"gate-h"},"Anota tu código de recuperación"),el("p",{class:"hint"},"Si olvidas tu PIN, con este código creas uno nuevo sin perder nada. Anótalo en un papel o tómale foto y guárdalo fuera de este celular."+(nota?" "+nota:"")),
     el("div",{class:"code",id:"rec-code"},code),el("button",{class:"btn primary block",onclick:done},"Ya lo anoté"));
 }
 function bienvenida(paso){
@@ -654,7 +662,7 @@ function bienvenida(paso){
   if(paso===1){
     const card=gateCard();pasos(card,1);gateTop(card);
     const n=el("input",{id:"bv-n",value:negocio.nombre}),d=el("input",{id:"bv-d",value:negocio.dueno==="Dueño"?"":negocio.dueno,placeholder:"Ej. Carlos"});
-    card.append(el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a Pedido por Voz"),
+    put(card,el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a Pedido por Voz"),
       el("p",{class:"hint"},legado?"Ahora cada persona entra con su nombre. Con tu PIN de dueño, nadie más ve tus ventas y costos ni cambia tus precios. Tus datos se quedan igual.":"En 3 pasos dejas la app lista: tus datos, tu PIN de dueño y tu código de recuperación."),
       el("label",{class:"field"},"Nombre del negocio",n),el("label",{class:"field"},"Tu nombre (dueño)",d),
       el("button",{class:"btn primary block",onclick:()=>{negocio.nombre=n.value.trim()||negocio.nombre;negocio.dueno=d.value.trim()||"Dueño";save("negocio",negocio);renderBiz();bienvenida(2)}},"Siguiente"));
@@ -684,7 +692,7 @@ function recordarRespaldo(){
   const last=negocio.ultimoRespaldo,dias=last?diasDesde(last):null;
   if(dias!==null&&dias<7)return;
   respaldoVisto=true;
-  openSheet(sh=>sh.append(el("h3",null,"Descarga un respaldo"),
+  openSheet(sh=>put(sh,el("h3",null,"Descarga un respaldo"),
     el("p",{class:"hint"},(last?"Tu último respaldo es de hace "+dias+" días. ":"Aún no has descargado ningún respaldo. ")+"Si este celular se pierde o se malogra, el respaldo es lo único que guarda tus ventas, clientes e inventario."),
     el("button",{class:"btn primary block",onclick:()=>{descargarRespaldo();closeSheet();toast("Respaldo descargado. Guárdalo en Google Drive o envíatelo por WhatsApp.")}},"Descargar respaldo ahora"),
     el("button",{class:"btn block",onclick:closeSheet},"Después")));
@@ -696,7 +704,7 @@ function vendedorSheet(v){
   openSheet(sh=>{
     const n=el("input",{id:"vd-n",value:v.nombre,placeholder:"Ej. Miguel"}),p=pinCampo("vd-p",v.pin?"Déjalo vacío para no cambiarlo":"Opcional");
     p.classList.remove("pin-in");
-    sh.append(el("h3",null,nuevo?"Agregar vendedor":"Vendedor"),
+    put(sh,el("h3",null,nuevo?"Agregar vendedor":"Vendedor"),
       el("p",{class:"hint"},"El vendedor dicta pedidos, hace proformas, vende y ve sus propias ventas del día. No ve costos, reportes, caja ni ajustes."),
       el("label",{class:"field"},"Nombre",n),el("label",{class:"field"},"PIN del vendedor (4 a 6 números)",p),
       el("button",{class:"btn primary block",onclick:()=>{
@@ -712,7 +720,7 @@ function vendedorSheet(v){
 function cambiarPinSheet(){
   openSheet(sh=>{
     const a=pinCampo("cp-a"),b=pinCampo("cp-b");
-    sh.append(el("h3",null,"Cambiar mi PIN"),el("label",{class:"field"},"Nuevo PIN (4 a 6 números)",a),el("label",{class:"field"},"Repítelo",b),
+    put(sh,el("h3",null,"Cambiar mi PIN"),el("label",{class:"field"},"Nuevo PIN (4 a 6 números)",a),el("label",{class:"field"},"Repítelo",b),
       el("button",{class:"btn primary block",onclick:()=>{if(!pinOk(a.value)){toast("El PIN debe tener de 4 a 6 números");return}if(a.value!==b.value){toast("Los dos PIN no coinciden");return}
         negocio.acceso.pin=mkHash(a.value);save("negocio",negocio);configSheet();toast("PIN cambiado")}},"Guardar"),
       el("button",{class:"btn block",onclick:configSheet},"Volver"));
@@ -720,20 +728,169 @@ function cambiarPinSheet(){
 }
 function nuevoCodigoSheet(){
   const c=nuevoCodigo();
-  openSheet(sh=>sh.append(el("h3",null,"Nuevo código de recuperación"),el("p",{class:"hint"},"El código anterior ya no sirve. Anota este y guárdalo fuera del celular."),
+  openSheet(sh=>put(sh,el("h3",null,"Nuevo código de recuperación"),el("p",{class:"hint"},"El código anterior ya no sirve. Anota este y guárdalo fuera del celular."),
     el("div",{class:"code"},c),el("button",{class:"btn primary block",onclick:configSheet},"Ya lo anoté")));
 }
 function seccionAcceso(){
   const box=el("div",{class:"acc"});
-  box.append(el("div",{class:"eyebrow",style:"margin-top:6px"},"Vendedores ("+negocio.vendedores.length+" de "+MAX_VEND+")"));
-  if(!negocio.vendedores.length)box.append(el("p",{class:"hint"},"Aún no hay vendedores. Si alguien más atiende, agrégalo para que no vea tus costos ni tus reportes."));
-  negocio.vendedores.forEach(v=>box.append(el("button",{class:"vend-row",onclick:()=>vendedorSheet(v)},el("span",{class:"av","aria-hidden":"true"},inicial(v.nombre)),el("span",{style:"flex:1;text-align:left"},el("b",null,v.nombre),el("small",null,v.pin?"Entra con PIN":"Entra sin PIN")),el("span",{class:"hint"},"Editar"))));
-  if(negocio.vendedores.length<MAX_VEND)box.append(el("button",{class:"btn block",onclick:()=>vendedorSheet(null)},"+ Agregar vendedor"));
+  put(box,el("div",{class:"eyebrow",style:"margin-top:6px"},"Vendedores ("+negocio.vendedores.length+" de "+MAX_VEND+")"));
+  if(!negocio.vendedores.length)put(box,el("p",{class:"hint"},"Aún no hay vendedores. Si alguien más atiende, agrégalo para que no vea tus costos ni tus reportes."));
+  negocio.vendedores.forEach(v=>put(box,el("button",{class:"vend-row",onclick:()=>vendedorSheet(v)},el("span",{class:"av","aria-hidden":"true"},inicial(v.nombre)),el("span",{style:"flex:1;text-align:left"},el("b",null,v.nombre),el("small",null,v.pin?"Entra con PIN":"Entra sin PIN")),el("span",{class:"hint"},"Editar"))));
+  if(negocio.vendedores.length<MAX_VEND)put(box,el("button",{class:"btn block",onclick:()=>vendedorSheet(null)},"+ Agregar vendedor"));
   const sel=el("select",{id:"cf-bloq"},...[[5,"5 minutos sin uso"],[15,"15 minutos sin uso"],[60,"1 hora sin uso"],[0,"Nunca"]].map(([m,t])=>el("option",{value:m,selected:negocio.bloqueo===m},t)));
   sel.addEventListener("change",()=>{negocio.bloqueo=parseInt(sel.value)||0;save("negocio",negocio);toast("Guardado")});
-  box.append(el("div",{class:"eyebrow",style:"margin-top:6px"},"Seguridad del dueño"),el("label",{class:"field"},"Cerrar mi sesión tras",sel),
+  put(box,el("div",{class:"eyebrow",style:"margin-top:6px"},"Seguridad del dueño"),el("label",{class:"field"},"Cerrar mi sesión tras",sel),
     el("div",{class:"grid2"},el("button",{class:"btn",onclick:cambiarPinSheet},"Cambiar mi PIN"),el("button",{class:"btn",onclick:nuevoCodigoSheet},"Nuevo código de recuperación")));
   return box;
+}
+
+
+/* ===== Reporte diario del dueño =====
+   Un resumen del día con consejos calculados con reglas a partir de los datos (sin IA), listo para WhatsApp.
+   Aviso de las 7 AM, en capas para que el reporte nunca se pierda:
+   1. Con la app abierta o en segundo plano, un temporizador muestra la notificación a las 7:00.
+   2. Con la app cerrada, el service worker la muestra cuando Chrome lo despierta (Periodic Background Sync,
+      solo Android con la app instalada; Chrome decide la hora, no es exacto).
+   3. Al entrar el dueño después de las 7 AM, si no vio el reporte de hoy, se le abre solo.
+   4. Opcional: un recordatorio diario a las 7:00 en Google Calendar, que suena aunque el celular esté en reposo.
+   Un aviso exacto a las 7:00 con la app cerrada necesita un servidor (fase B). */
+const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const r2m=n=>Math.round(n*100)/100;
+function diaISO(iso,off){const d=new Date(iso+"T12:00");d.setDate(d.getDate()+off);return dayKey(d)}
+function nombreDia(iso){const d=new Date(iso+"T12:00");return DIAS[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")}
+const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
+const signo=n=>(n>0?"+":"")+n+"%";
+
+function datosReporte(dia){
+  const ej=!history.length,src=ej?sampleData():{ventas:history,cobros};
+  const del=d=>src.ventas.filter(v=>dayKey(v.f)===d);
+  const ventas=del(dia),total=ventas.reduce((a,v)=>a+v.t,0);
+  const prev=del(diaISO(dia,-1)),totPrev=prev.reduce((a,v)=>a+v.t,0);
+  const sem=del(diaISO(dia,-7)),totSem=sem.reduce((a,v)=>a+v.t,0);
+  const cob={};src.cobros.filter(c=>dayKey(c.f)===dia).forEach(c=>{cob[c.metodo]=(cob[c.metodo]||0)+c.monto});
+  const porVend={};ventas.forEach(v=>{const k=v.vendedor||"Sin nombre";porVend[k]=(porVend[k]||0)+v.t});
+  const ag={};ventas.forEach(v=>v.items.forEach(i=>{const a=ag[i.c]||(ag[i.c]={q:0,s:0});a.q+=i.q;a.s+=i.p*i.q}));
+  const top=Object.entries(ag).sort((a,b)=>b[1].s-a[1].s).slice(0,3).map(([c,x])=>({c,n:(byCode(c)||{n:c}).n,q:x.q,s:x.s}));
+  // Lo que más se vende en 30 días, para saber qué stock bajo es urgente
+  const desde30=diaISO(dia,-29),ag30={},pares={};
+  src.ventas.filter(v=>{const k=dayKey(v.f);return k>=desde30&&k<=dia}).forEach(v=>{
+    const cs=[...new Set(v.items.map(i=>i.c))];v.items.forEach(i=>{ag30[i.c]=(ag30[i.c]||0)+i.q});
+    for(let a=0;a<cs.length;a++)for(let b=a+1;b<cs.length;b++){const k=[cs[a],cs[b]].sort().join("|");pares[k]=(pares[k]||0)+1}});
+  const rank30=Object.entries(ag30).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const low=inv.filter(p=>p.u!=="m2"&&p.s<=lowLimit(p)).sort((a,b)=>(rank30.indexOf(a.c)+1||999)-(rank30.indexOf(b.c)+1||999)||a.s-b.s);
+  const pend=(pedidos||[]).filter(p=>p.estado==="pendiente");
+  const caja=cajas[dia]&&cajas[dia].cierre?cajas[dia].cierre:null;
+  const withT=ventas.filter(v=>v.secs!=null),secs=withT.length?withT.reduce((a,v)=>a+v.secs,0)/withT.length:null;
+  return{dia,ej,ventas,total,totPrev,totSem,cob,porVend,top,rank30,low,pend,caja,secs,pares,ag30};
+}
+
+function consejos(d){
+  const out=[],add=(prio,t)=>out.push({prio,t});
+  const vs=pct(d.total,d.totSem),diaSem=DIAS[new Date(d.dia+"T12:00").getDay()];
+  const urgentes=d.low.filter(p=>d.rank30.slice(0,10).includes(p.c));
+  if(urgentes.length)add(10,"Repón "+urgentes.slice(0,2).map(p=>p.n+" (quedan "+p.s+")").join(" y ")+": "+(urgentes.length>1?"están":"está")+" entre lo que más vendes este mes.");
+  if(d.caja&&Math.abs(d.caja.dif)>=0.05)add(9,"La caja no cuadró: "+(d.caja.dif<0?"faltaron ":"sobraron ")+money(Math.abs(d.caja.dif))+". Revisa si quedó alguna salida o venta sin registrar.");
+  const hoyE=d.pend.filter(p=>p.entrega<=diaISO(d.dia,1));
+  if(hoyE.length){const s=hoyE.reduce((a,p)=>a+(p.saldo||0),0);add(8,"Tienes "+hoyE.length+" pedido"+(hoyE.length>1?"s":"")+" por entregar"+(s>0?" con "+money(s)+" de saldo por cobrar":"")+". Avisa al cliente por WhatsApp desde Resumen.")}
+  if(!d.ventas.length)add(8,"No hay ventas registradas ese día. Si vendiste sin la app, regístralo para que tus reportes sean exactos.");
+  else if(vs!==null&&vs<=-20)add(8,"Vendiste "+Math.abs(vs)+"% menos que el "+diaSem+" pasado. Envía una promoción a tus clientes frecuentes desde Clientes.");
+  else if(vs!==null&&vs>=20&&d.top[0]){const st=d.top.find(t=>(byCode(t.c)||{}).u!=="m2");add(6,"Buen día: "+vs+"% más que el "+diaSem+" pasado"+(st?". "+st.n+" se movió mucho; asegura su stock.":"."))}
+  const frec=(clientes||[]).filter(c=>!c.ejemplo&&(c.compras||0)>=3&&c.ultima&&diasDesde(c.ultima)>30);
+  if(frec.length)add(7,frec.length+" cliente"+(frec.length>1?"s frecuentes no compran":" frecuente no compra")+" hace más de 30 días (por ejemplo "+frec[0].nombre+"). Escríbele"+(frec.length>1?"s":"")+" con una oferta.");
+  const par=Object.entries(d.pares).sort((a,b)=>b[1]-a[1])[0];
+  if(par&&par[1]>=3){const [a,b]=par[0].split("|").map(c=>(byCode(c)||{n:c}).n);add(5,"Quien compra "+a+" suele llevar "+b+" ("+par[1]+" veces este mes). Ofrécelo siempre: sube el ticket.")}
+  const quieto=inv.filter(p=>p.u!=="m2"&&p.s>lowLimit(p)*3&&!d.ag30[p.c]&&!d.ej).sort((a,b)=>b.s*b.p-a.s*a.p)[0];
+  if(quieto)add(4,quieto.n+" no se vendió en 30 días y tienes "+quieto.s+" "+quieto.u+". Ponlo en oferta o a la vista en el mostrador.");
+  if(d.secs!=null&&d.secs>180)add(4,"Cada pedido tomó "+Math.round(d.secs/60)+" min en promedio. Dicta el pedido completo de una vez para atender más rápido.");
+  return out.sort((a,b)=>b.prio-a.prio).slice(0,3).map(x=>x.t);
+}
+
+function textoReporte(dia){
+  const d=datosReporte(dia),L=[];
+  L.push("*"+negocio.nombre+" · Reporte del "+nombreDia(dia)+"*"+(d.ej?" _(ventas de ejemplo)_":""));
+  L.push("");
+  L.push("💰 Vendiste "+money(d.total)+" en "+d.ventas.length+" venta"+(d.ventas.length!==1?"s":"")+(d.ventas.length?" (ticket promedio "+money(d.total/d.ventas.length)+")":""));
+  const v1=pct(d.total,d.totPrev),v7=pct(d.total,d.totSem);
+  const cmp=[v1!==null?signo(v1)+" que el día anterior":null,v7!==null?signo(v7)+" que el "+DIAS[new Date(dia+"T12:00").getDay()]+" pasado":null].filter(Boolean);
+  if(cmp.length)L.push("📊 "+cmp.join(" · "));
+  const cb=Object.entries(d.cob).filter(x=>x[1]>0);
+  if(cb.length)L.push("💵 Cobrado: "+cb.map(([m,v])=>m+" "+money(v)).join(" · "));
+  const pv=Object.entries(d.porVend);
+  if(pv.length>1)L.push("👤 Por vendedor: "+pv.sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+" "+money(v)).join(" · "));
+  if(d.caja)L.push("🧾 Caja: "+(Math.abs(d.caja.dif)<0.05?"cuadró":(d.caja.dif<0?"faltaron ":"sobraron ")+money(Math.abs(d.caja.dif))));
+  if(d.top.length){L.push("");L.push("🏆 *Lo más vendido*");d.top.forEach((t,i)=>L.push((i+1)+". "+t.n+" · "+r2m(t.q)+" · "+money(t.s)))}
+  if(d.low.length){L.push("");L.push("⚠️ *Stock bajo*");d.low.slice(0,5).forEach(p=>L.push("• "+p.n+": quedan "+p.s+" "+p.u));if(d.low.length>5)L.push("• y "+(d.low.length-5)+" más")}
+  if(d.pend.length){const s=d.pend.reduce((a,p)=>a+(p.saldo||0),0);L.push("");L.push("📦 "+d.pend.length+" pedido"+(d.pend.length>1?"s":"")+" por entregar"+(s>0?" · saldo por cobrar "+money(s):""))}
+  const cs=consejos(d);
+  if(cs.length){L.push("");L.push("💡 *Consejos*");cs.forEach((c,i)=>L.push((i+1)+". "+c))}
+  L.push("");L.push("_Pedido por Voz_");
+  return L.join("\n");
+}
+
+const rep=()=>negocio.reporte||(negocio.reporte={on:false});
+function marcarVisto(){negocio.reporteVisto=hoyISO(0);save("negocio",negocio);estadoSW("aviso",hoyISO(0))}
+// Estado compartido con el service worker (para no avisar dos veces y saber si el aviso está activo)
+async function estadoSW(k,v){try{const reg=await navigator.serviceWorker.ready;const c=await caches.open("ppv-estado|"+reg.scope);await c.put(k,new Response(String(v)))}catch(e){}}
+function urlReporte(){return location.href.split(/[?#]/)[0]+"?reporte=1"}
+function calendarLink(){
+  const d=new Date();d.setDate(d.getDate()+1);const y=dayKey(d).replace(/-/g,"");
+  const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone)||"America/Lima";
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Reporte de "+negocio.nombre)+
+    "&details="+encodeURIComponent("Abre tu reporte del día: "+urlReporte())+"&dates="+y+"T070000/"+y+"T071000&ctz="+encodeURIComponent(tz)+"&recur="+encodeURIComponent("RRULE:FREQ=DAILY");
+}
+function estadoAviso(){
+  if(!rep().on)return "Apagado";
+  if(!("Notification" in window))return "Este navegador no muestra notificaciones. Usa el recordatorio de Google Calendar.";
+  if(Notification.permission==="denied")return "Las notificaciones están bloqueadas para la app. Actívalas en los ajustes del celular o usa Google Calendar.";
+  if(Notification.permission!=="granted")return "Falta dar permiso a las notificaciones.";
+  return rep().fondo?"Activado. Con la app cerrada, Chrome avisa cerca de las 7 AM.":"Activado mientras la app esté abierta o en segundo plano. Con la app cerrada, usa Google Calendar o abre la app: el reporte te espera.";
+}
+async function activarAviso(){
+  rep().on=true;save("negocio",negocio);estadoSW("reporte-on","1");
+  try{if("Notification" in window&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}
+  rep().fondo=false;
+  try{const reg=await navigator.serviceWorker.ready;
+    if(reg.periodicSync){const st=await navigator.permissions.query({name:"periodic-background-sync"}).catch(()=>({state:"prompt"}));
+      if(st.state!=="denied"){await reg.periodicSync.register("reporte-diario",{minInterval:12*3600*1000});rep().fondo=true}}}catch(e){rep().fondo=false}
+  save("negocio",negocio);programarAviso();
+}
+function desactivarAviso(){rep().on=false;save("negocio",negocio);estadoSW("reporte-on","0");
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.periodicSync&&r.periodicSync.unregister("reporte-diario")).catch(()=>{});clearTimeout(avisoTimer)}
+let avisoTimer=null,reportePendiente=/[?&]reporte=1/.test(location.search);
+function programarAviso(){
+  clearTimeout(avisoTimer);if(!rep().on)return;
+  const t=new Date();t.setHours(7,0,0,0);if(t<=new Date())t.setDate(t.getDate()+1);
+  avisoTimer=setTimeout(async()=>{
+    if(negocio.reporteVisto!==hoyISO(0)&&"Notification" in window&&Notification.permission==="granted"){
+      try{const reg=await navigator.serviceWorker.ready;await reg.showNotification("Tu reporte de ayer está listo",{body:"Tócalo para verlo y enviarlo a tu WhatsApp.",tag:"reporte",icon:"icons/icon-192.png",data:{url:urlReporte()}});estadoSW("aviso",hoyISO(0))}catch(e){}}
+    programarAviso();
+  },Math.min(t-new Date(),2147483000));
+}
+// Al tocar la notificación con la app ya abierta
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.t==="reporte"){if(isOwner()&&!gateEl)reporteSheet(hoyISO(-1),true);else{reportePendiente=true;if(!gateEl)showGate()}}});
+// Al entrar el dueño: si llegó por la notificación o ya pasaron las 7 AM sin ver el reporte, se abre solo.
+function reporteAlEntrar(){
+  if(reportePendiente){reportePendiente=false;try{window.history.replaceState(null,"",location.pathname)}catch(e){}reporteSheet(hoyISO(-1),true);return true}
+  if(rep().on&&new Date().getHours()>=7&&negocio.reporteVisto!==hoyISO(0)){reporteSheet(hoyISO(-1),true);return true}
+  return false;
+}
+function reporteSheet(dia,auto){
+  dia=dia||hoyISO(0);if(auto)marcarVisto();
+  openSheet(sh=>{
+    const txt=textoReporte(dia),cel=negocio.celReporte||negocio.celular;
+    const seg=el("div",{class:"scroller",role:"group","aria-label":"Día del reporte"},
+      ...[[hoyISO(-1),"Ayer"],[hoyISO(0),"Hoy (hasta ahora)"]].map(([d,l])=>el("button",{class:"seg","aria-pressed":String(d===dia),onclick:()=>reporteSheet(d)},l)));
+    put(sh,el("h3",null,auto?"Tu reporte de ayer está listo":"Reporte del día"),seg,el("div",{class:"rep-txt",id:"rep-txt"},txt),
+      el("a",{class:"btn primary block",id:"rep-wa",href:waLink(cel,txt),target:"_blank",rel:"noopener"},cel?"Enviar a mi WhatsApp":"Enviar por WhatsApp"),
+      el("button",{class:"btn block",onclick:()=>{(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Reporte copiado"),()=>toast("No se pudo copiar"))}},"Copiar texto"),
+      cel?null:el("p",{class:"hint"},"Pon tu número en ⚙ → \"WhatsApp para el reporte\" y se abrirá directo tu chat."),
+      el("div",{class:"eyebrow",style:"margin-top:8px"},"Aviso diario a las 7 AM"),
+      el("p",{class:"hint",id:"rep-estado"},estadoAviso()),
+      rep().on?el("button",{class:"btn ghost block",onclick:()=>{desactivarAviso();reporteSheet(dia)}},"Apagar aviso"):el("button",{class:"btn primary block",id:"rep-on",onclick:async()=>{await activarAviso();reporteSheet(dia);toast("Aviso activado")}},"Activar aviso de las 7 AM"),
+      el("a",{class:"btn block",href:calendarLink(),target:"_blank",rel:"noopener"},"Recordatorio diario en Google Calendar"),
+      el("p",{class:"hint"},"El recordatorio del calendario suena a las 7 AM aunque la app esté cerrada, y abre el reporte con un toque."),
+      el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
+  });
 }
 
 /* ===== Resumen del vendedor: solo sus ventas de hoy ===== */
@@ -973,6 +1130,7 @@ function pinSheet(ok){
   });
 }
 $("#btn-who").addEventListener("click",showGate);
+$("#btn-reporte").addEventListener("click",()=>asOwner(()=>reporteSheet(hoyISO(0))));
 
 /* ===== Elegir producto ===== */
 function searchInv(q,list){
@@ -1704,14 +1862,14 @@ function renderBiz(){$("#biz-name").textContent=negocio.nombre;renderWho()}
 $("#btn-config").addEventListener("click",()=>asOwner(configSheet));
 function configSheet(){
   openSheet(sh=>{
-    const f={nombre:el("input",{id:"cf-n",value:negocio.nombre}),ruc:el("input",{id:"cf-r",value:negocio.ruc,inputmode:"numeric"}),direccion:el("input",{id:"cf-d",value:negocio.direccion}),celular:el("input",{id:"cf-c",value:negocio.celular,inputmode:"tel"}),siguiente:el("input",{id:"cf-s",type:"number",value:negocio.siguiente}),dueno:el("input",{id:"cf-du",value:negocio.dueno})};
+    const f={nombre:el("input",{id:"cf-n",value:negocio.nombre}),ruc:el("input",{id:"cf-r",value:negocio.ruc,inputmode:"numeric"}),direccion:el("input",{id:"cf-d",value:negocio.direccion}),celular:el("input",{id:"cf-c",value:negocio.celular,inputmode:"tel"}),celReporte:el("input",{id:"cf-wr",value:negocio.celReporte||"",inputmode:"tel",placeholder:"Ej. 987654321"}),siguiente:el("input",{id:"cf-s",type:"number",value:negocio.siguiente}),dueno:el("input",{id:"cf-du",value:negocio.dueno})};
     sh.append(el("h3",null,"Negocio y seguridad"),el("p",{class:"hint"},"Estos datos salen en la proforma. Todo se guarda solo en este celular."),
       el("div",{class:"field"},"Logo de la proforma",el("div",{style:"display:flex;gap:10px;align-items:center;margin-top:6px"},
         negocio.logo?el("img",{src:negocio.logo,alt:"Logo actual",style:"width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"}):el("span",{class:"hint",style:"margin:0"},"Sin logo"),
         el("button",{class:"btn",type:"button",onclick:()=>$("#file-logo").click()},negocio.logo?"Cambiar":"Subir logo"),
         negocio.logo?el("button",{class:"btn ghost",type:"button",onclick:()=>{negocio.logo="";persist();loadLogo();closeSheet();configSheet();refresh();toast("Logo quitado")}},"Quitar"):null)),
       el("label",{class:"field"},"Nombre del negocio",f.nombre),el("div",{class:"grid2"},el("label",{class:"field"},"RUC",f.ruc),el("label",{class:"field"},"Siguiente N° de proforma",f.siguiente)),el("label",{class:"field"},"Dirección o rubro",f.direccion),el("label",{class:"field"},"Celular",f.celular),
-      el("div",{class:"eyebrow",style:"margin-top:6px"},"Quiénes usan la app"),el("label",{class:"field"},"Nombre del dueño",f.dueno),
+      el("div",{class:"eyebrow",style:"margin-top:6px"},"Quiénes usan la app"),el("label",{class:"field"},"Nombre del dueño",f.dueno),el("label",{class:"field"},"WhatsApp para el reporte diario (tu número)",f.celReporte),
       el("button",{class:"btn primary block",onclick:()=>{
         for(const k in f)negocio[k]=k==="siguiente"?Math.max(1,parseInt(f[k].value)||1):f[k].value.trim();
         if(!negocio.nombre)negocio.nombre="Mi Negocio";if(!negocio.dueno)negocio.dueno="Dueño";
@@ -1796,7 +1954,7 @@ function seed(){
 
 /* ===== Inicio ===== */
 function loadDemo(){order=parseOrder(EJEMPLO);isDemo=true;orderStart=null;renderOrder()}
-buildInv();seed();loadLogo();renderBiz();if(loadDraft())renderOrder();else loadDemo();renderPendientes();initVoice();showGate();
+buildInv();seed();loadLogo();renderBiz();if(loadDraft())renderOrder();else loadDemo();renderPendientes();initVoice();showGate();programarAviso();
 
 /* ===== App instalada (PWA) ===== */
 if("serviceWorker" in navigator){const regSW=f=>document.readyState==="complete"?f():window.addEventListener("load",f);regSW(()=>{navigator.serviceWorker.register("sw.js").then(reg=>{

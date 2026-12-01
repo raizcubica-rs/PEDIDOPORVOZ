@@ -12,4 +12,10 @@ Cada negocio puede tener su propia app con su nombre, colores, logo e inventario
 
 Al abrir la app se elige quién atiende. El dueño entra con su PIN y ve todo; hasta 3 vendedores entran con su nombre (y su PIN si el dueño les pone uno) y no ven costos, caja, reportes ni ajustes: solo sus propias ventas del día. La primera vez, una bienvenida de 3 pasos crea el PIN del dueño y un código de recuperación por si lo olvida. La sesión del dueño se cierra sola tras 5 minutos sin uso (se cambia en ⚙). Los PIN se guardan cifrados y no van en el respaldo. Es un candado del celular: frena a un vendedor o a un curioso, no a alguien con conocimientos técnicos.
 
-Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio) y `node tests/acceso.js` (dueño y vendedores).
+## Reporte diario del dueño
+
+En Resumen, el dueño abre un reporte de ayer u hoy: ventas, comparación con el día anterior y con el mismo día de la semana pasada, cobros, ventas por vendedor, caja, lo más vendido, stock bajo, pedidos por entregar y 3 consejos calculados con reglas a partir de sus datos (sin IA). "Enviar a mi WhatsApp" abre su chat con el texto listo (número en ⚙).
+
+El aviso de las 7 AM va en capas: con la app abierta o en segundo plano, un temporizador; con la app cerrada, el service worker cuando Chrome lo despierta (Periodic Background Sync, solo Android con la app instalada, sin hora exacta); al entrar el dueño después de las 7 AM, el reporte se abre solo si no lo vio; y opcionalmente un recordatorio diario en Google Calendar. Un aviso exacto con la app cerrada necesita un servidor (fase B).
+
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores) y `node tests/reporte.js` (reporte y aviso).

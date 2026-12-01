@@ -45,6 +45,7 @@ const visible=(pg,sel)=>pg.evaluate(s=>{const e=document.querySelector(s);return
   ok(await pg.evaluate(()=>document.querySelectorAll(".gate-who").length===4),"La entrada muestra dueño y 3 vendedores");
   await pg.click(".gate-who:has-text('Miguel')");await pg.fill("#gate-pin","0000");await pg.click(".gate .btn.primary");
   ok(/incorrecto/.test(await pg.textContent(".gate .flag")),"PIN de vendedor incorrecto no entra");
+  ok(!/null/.test(await pg.textContent(".gate")),"La pantalla del PIN no muestra textos vacíos (null)");
   await pg.fill("#gate-pin","5678");await pg.click(".gate .btn.primary");
   ok(await pg.evaluate(()=>role==="vendedor"&&quien()==="Miguel"&&!document.querySelector(".gate")),"Miguel entra con su PIN");
 
