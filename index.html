@@ -209,6 +209,9 @@ table.pt .n{text-align:right;white-space:nowrap}
 .pill.nc{color:var(--muted);border:1px dashed var(--line)}
 .chip.new,.chip.marca{border-color:var(--brand);color:var(--brand)}
 .arranque{margin-bottom:6px}
+.arranque:has(>[hidden]){grid-template-columns:1fr}
+.inv-ord{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:.85rem;color:var(--muted);margin:6px 0}
+.inv-ord select{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600}
 .carga-list,.conteo-list{display:flex;flex-direction:column;gap:6px}
 .carga-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r);padding:8px;background:var(--surface)}
 .carga-row .thumb{width:40px;height:40px;flex:none}
@@ -312,10 +315,11 @@ dl.ficha dd{margin:0;font-weight:600}
 
   <!-- INVENTARIO -->
   <section class="view" id="v-inventario" hidden>
-    <div class="row between"><h2>Inventario</h2><button class="btn small" id="btn-newprod">+ Producto</button></div>
+    <div class="row between"><h2>Inventario</h2><button class="btn small own" id="btn-newprod">+ Producto</button></div>
     <div class="grid2 arranque"><button class="btn small" id="btn-carga"></button><button class="btn small" id="btn-conteo"></button></div>
     <div class="grid2 own"><button class="btn small" id="btn-import">Importar Excel o PDF</button><button class="btn small" id="btn-inv-xlsx">Exportar a Excel</button></div>
     <input class="search" id="inv-q" type="search" placeholder="Buscar: bisagra, riel, 4x50…" aria-label="Buscar producto">
+    <label class="inv-ord">Ordenar <select id="inv-ord" aria-label="Ordenar inventario"><option value="cat">Por categoría</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option></select></label>
     <div class="scroller" id="catbar" role="group" aria-label="Categorías"></div>
     <p class="hint" id="inv-count"></p>
     <div id="inv"></div>
@@ -752,6 +756,9 @@ function seccionAcceso(){
   if(negocio.vendedores.length<MAX_VEND)put(box,el("button",{class:"btn block",onclick:()=>vendedorSheet(null)},"+ Agregar vendedor"));
   const sel=el("select",{id:"cf-bloq"},...[[5,"5 minutos sin uso"],[15,"15 minutos sin uso"],[60,"1 hora sin uso"],[0,"Nunca"]].map(([m,t])=>el("option",{value:m,selected:negocio.bloqueo===m},t)));
   sel.addEventListener("change",()=>{negocio.bloqueo=parseInt(sel.value)||0;save("negocio",negocio);toast("Guardado")});
+  const cv=el("input",{type:"checkbox",id:"cf-conteo",checked:!!negocio.conteoVend});
+  cv.addEventListener("change",()=>{negocio.conteoVend=cv.checked;save("negocio",negocio);renderInv();toast(cv.checked?"Los vendedores pueden hacer el "+NOMBRES.conteo:"Solo tú haces el "+NOMBRES.conteo)});
+  if(negocio.vendedores.length)put(box,el("label",{class:"toggle"},cv,"Los vendedores pueden hacer el "+NOMBRES.conteo),el("p",{class:"hint"},"Cada conteo queda registrado con su nombre y el reporte te avisa si hubo diferencias grandes. "+NOMBRES.carga+" y los precios siempre son solo tuyos."));
   put(box,el("div",{class:"eyebrow",style:"margin-top:6px"},"Seguridad del dueño"),el("label",{class:"field"},"Cerrar mi sesión tras",sel),
     el("div",{class:"grid2"},el("button",{class:"btn",onclick:cambiarPinSheet},"Cambiar mi PIN"),el("button",{class:"btn",onclick:nuevoCodigoSheet},"Nuevo código de recuperación")));
   return box;
@@ -815,8 +822,10 @@ function consejos(d){
   const quieto=inv.filter(p=>p.u!=="m2"&&!sinContar(p)&&p.s>lowLimit(p)*3&&!d.ag30[p.c]&&!d.ej).sort((a,b)=>b.s*b.p-a.s*a.p)[0];
   if(quieto)add(4,quieto.n+" no se vendió en 30 días y tienes "+quieto.s+" "+quieto.u+". Ponlo en oferta o a la vista en el mostrador.");
   if(d.secs!=null&&d.secs>180)add(4,"Cada pedido tomó "+Math.round(d.secs/60)+" min en promedio. Dicta el pedido completo de una vez para atender más rápido.");
-  const nuevos=d.ej?[]:inv.filter(p=>p.creado&&!p.deC&&dayKey(p.creado.f)===d.dia);
+  const nuevos=d.ej?[]:inv.filter(p=>p.creado&&!p.deC&&!p.carga&&dayKey(p.creado.f)===d.dia);
   if(nuevos.length)add(6,(nuevos.length===1?"Se creó 1 producto nuevo al vender ("+nuevos[0].n+")":"Se crearon "+nuevos.length+" productos nuevos al vender")+". Revisa su precio y categoría en Inventario.");
+  (negocio.conteoLog||[]).filter(x=>x.vid&&dayKey(x.f)===d.dia).forEach(x=>{const dif=x.cambios.filter(c=>c.antes!=null&&Math.abs(c.v-c.antes)>Math.max(2,c.antes*.2));
+    add(dif.length?7:5,x.por+" contó "+x.cambios.length+" producto"+(x.cambios.length!==1?"s":"")+" de "+x.cat+(dif.length?": "+dif.length+" con diferencias grandes (por ejemplo "+nombreP(byCode(dif[0].c)||{n:dif[0].c,ficha:{}})+": había "+dif[0].antes+", contó "+dif[0].v+"). Revísalo.":". Todo cuadró con lo que había."))});
   const pc=d.ej?null:categoriaPorContar();
   if(pc)add(3,"Tienes "+inv.filter(sinContar).length+" productos sin contar. Hoy cuenta "+pc.c+" ("+pc.sc+") con "+NOMBRES.conteo+": son unos minutos.");
   return out.sort((a,b)=>b.prio-a.prio).slice(0,3).map(x=>x.t);
@@ -1021,7 +1030,7 @@ function aplicarCarga(it){
     setProd(ex.c,upd);
     persist();buildInv();return Object.assign(it,{code:ex.c,nuevo:false,antes});
   }
-  const p=crearProducto({n:it.nombre,cat:cargaCat||"Otros",p:it.precio!=null?it.precio:0,s:it.q,contado:it.q!=null?new Date().toISOString():undefined,syn:[norm(it.nombre)]});
+  const p=crearProducto({carga:true,n:it.nombre,cat:cargaCat||"Otros",p:it.precio!=null?it.precio:0,s:it.q,contado:it.q!=null?new Date().toISOString():undefined,syn:[norm(it.nombre)]});
   return Object.assign(it,{code:p.c,nuevo:true});
 }
 function deshacerCarga(it){
@@ -1084,6 +1093,7 @@ function conteoTexto(text){
   conteoSheet();
 }
 function conteoSheet(cat){
+  if(!isOwner()&&!negocio.conteoVend){toast("El dueño no activó el conteo para vendedores");return}
   if(cat){conteoCat=cat;conteoVals={}}
   if(!conteoCat)conteoCat=CATS.includes(catSel)?catSel:(CATS.find(c=>inv.some(p=>p.cat===c&&sinContar(p)))||CATS[0]);
   openSheet(sh=>{
@@ -1101,9 +1111,11 @@ function conteoSheet(cat){
     const btn=el("button",{class:"btn primary block",id:"ct-save"});
     const upd=()=>{const n=Object.keys(conteoVals).length;btn.textContent=n?"Guardar conteo ("+n+" de "+lista.length+")":"Escribe o dicta cantidades";btn.disabled=!n};
     btn.addEventListener("click",()=>{
-      const f=new Date().toISOString();let n=0;
-      for(const c in conteoVals){const v=conteoVals[c];if(!(v>=0))continue;setProd(c,{s:v,contado:f});n++}
-      negocio.conteos=Object.assign({},negocio.conteos,{[conteoCat]:f});persist();buildInv();conteoVals={};voiceTarget=null;closeSheet();renderInv();toast("Conteo guardado: "+n+" producto"+(n!==1?"s":"")+" de "+conteoCat)});
+      const f=new Date().toISOString(),por=quien(),cambios=[];let n=0;
+      for(const c in conteoVals){const v=conteoVals[c];if(!(v>=0))continue;const antes=byCode(c).s;cambios.push({c,antes:antes==null?null:antes,v});setProd(c,{s:v,contado:f,contadoPor:por});n++}
+      negocio.conteos=Object.assign({},negocio.conteos,{[conteoCat]:f});
+      // Registro de conteos: quién contó, cuándo y qué cambió (el dueño lo ve en la ficha y en el reporte)
+      negocio.conteoLog=(negocio.conteoLog||[]).concat([{f,por,vid:vendId,cat:conteoCat,cambios}]).slice(-60);persist();buildInv();conteoVals={};voiceTarget=null;closeSheet();renderInv();toast("Conteo guardado: "+n+" producto"+(n!==1?"s":"")+" de "+conteoCat)});
     upd();
     put(sh,el("h3",null,NOMBRES.conteo),
       el("p",{class:"hint"},"Cuenta un pasillo o categoría por vez, en un rato libre. Dicta “tubo PVC de media 38” o escribe la cantidad. Lo que dejes vacío no cambia."),
@@ -1606,9 +1618,13 @@ function renderInv(){
   list=searchInv(q,list);
   const nc=inv.filter(sinContar).length;
   $("#inv-count").textContent=list.length+" productos"+(nc&&catSel!=="Sin contar"?" · "+nc+" sin contar":"")+" · toca uno para ver su ficha"+(role!=="dueno"?" (solo lectura)":"");
+  const puedeContar=isOwner()||!!negocio.conteoVend;
+  $("#btn-carga").hidden=!isOwner();$("#btn-conteo").hidden=!puedeContar;$(".arranque").hidden=!isOwner()&&!puedeContar;
+  const ord=$("#inv-ord").value;
+  if(ord!=="cat")list=list.slice().sort((a,b)=>ord==="asc"?a.p-b.p||a.n.localeCompare(b.n):b.p-a.p||a.n.localeCompare(b.n));
   const box=$("#inv");box.textContent="";
   const more=()=>{if(list.length>invLimit)box.append(el("button",{class:"btn block",onclick:()=>{invLimit+=INV_PAGE;renderInv()}},"Mostrar más ("+(list.length-invLimit)+" restantes)"))};
-  if(q){const l=el("div",{class:"list"});list.slice(0,invLimit).forEach(p=>l.append(invItem(p)));box.append(l);more();return}
+  if(q||ord!=="cat"){const l=el("div",{class:"list"});list.slice(0,invLimit).forEach(p=>l.append(invItem(p)));box.append(l);more();return}
   // Agrupar por categoría y tipo en una sola pasada
   const groups=new Map();list.forEach(p=>{let g=groups.get(p.cat);if(!g)groups.set(p.cat,g=new Map());const t=p.tipo||"General";if(!g.has(t))g.set(t,[]);g.get(t).push(p)});
   let left=invLimit;
@@ -1629,6 +1645,7 @@ function invItem(p){
     el("span",{class:"pill "+(nc?"nc":low?"low":"okp")},p.u==="m2"?"a medida":nc?"Sin contar":(low?"Bajo: ":"")+p.s+" "+p.u));
 }
 $("#inv-q").addEventListener("input",renderInv);
+$("#inv-ord").addEventListener("change",renderInv);
 $("#btn-carga").textContent="🎤 "+NOMBRES.carga;$("#btn-conteo").textContent="✓ "+NOMBRES.conteo;
 $("#btn-carga").addEventListener("click",()=>asOwner(cargaSheet));
 $("#btn-conteo").addEventListener("click",()=>conteoSheet());
@@ -1638,7 +1655,7 @@ function showProduct(p){
     const dl=el("dl",{class:"ficha"});
     const add=(k,v)=>{if(v!==undefined&&v!==null&&String(v).trim()!=="")dl.append(el("dt",null,k),el("dd",null,String(v)))};
     add("Categoría",p.cat+" › "+(p.tipo||"General"));add("Se vende por",UNIDADES[p.u]||p.u);add("Precio",money(p.p)+(p.u==="m2"?" por m²":""));
-    if(p.u!=="m2")add("Stock",sinContar(p)?"Sin contar (se cuenta con "+NOMBRES.conteo+")":p.s+" "+p.u+(p.s<=lowLimit(p)?" (bajo)":"")+(p.contado?" · contado "+cuando(p.contado):""));
+    if(p.u!=="m2")add("Stock",sinContar(p)?"Sin contar (se cuenta con "+NOMBRES.conteo+")":p.s+" "+p.u+(p.s<=lowLimit(p)?" (bajo)":"")+(p.contado?" · contado "+cuando(p.contado)+(p.contadoPor?" por "+p.contadoPor:""):""));
     if(p.creado)add("Creado",cuando(p.creado.f)+" por "+p.creado.por);
     FICHA_CAMPOS.forEach(([k,lab])=>{if(k==="costo"&&role!=="dueno")return;add(lab,k==="costo"&&p.ficha[k]?money(+p.ficha[k]):p.ficha[k])});
     if(p.syn&&p.syn.length)add("Lo piden como",p.syn.join(", "));

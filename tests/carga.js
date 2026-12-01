@@ -48,11 +48,12 @@ const ready=pg=>pg.waitForFunction(()=>typeof cargaSheet==="function"&&typeof in
   ok(/2 sin contar/.test(await pg.textContent("#inv-count")),"Inventario cuenta los productos sin contar",await pg.textContent("#inv-count"));
   await pg.click("#catbar .seg:has-text('Sin contar')");
   ok(await pg.evaluate(()=>document.querySelectorAll("#inv .item").length===2&&/Sin contar/.test($("#inv .pill.nc").textContent)),"Filtro “Sin contar” y etiqueta en cada producto");
-  // Inventario Express pide el PIN al vendedor
+  // El vendedor no ve Inventario Express, ni Conteo rápido mientras el dueño no lo active
+  ok(!(await pg.isVisible("#btn-carga"))&&!(await pg.isVisible("#btn-conteo")),"El vendedor no ve Inventario Express ni Conteo rápido por defecto");
+  ok(await pg.evaluate(()=>{conteoSheet();return !document.querySelector(".sheet")}),"Ni llamándolo directo se abre el conteo para el vendedor");
+  await pg.evaluate(()=>{enter("dueno",null,true);closeSheet();renderInv()});
   await pg.click("#btn-carga");
-  ok(await pg.isVisible("#pin-in"),"Inventario Express pide el PIN del dueño al vendedor");
-  await pg.fill("#pin-in","1234");await pg.click(".sheet .btn.primary");
-  ok(await pg.evaluate(()=>role==="dueno"&&/Inventario Express/.test(document.querySelector(".sheet h3").textContent)&&voiceTarget===cargaTexto),"Con el PIN abre Inventario Express y el micrófono dicta ahí");
+  ok(await pg.evaluate(()=>/Inventario Express/.test(document.querySelector(".sheet h3").textContent)&&voiceTarget===cargaTexto),"El dueño abre Inventario Express y el micrófono dicta ahí");
 
   // 4. Carga por voz: varias frases, nuevos y existentes
   const pc=await pg.evaluate(()=>parseCarga("cuarenta tubos pvc de media a 3.50 doce codos de media a 1 50"));
@@ -85,12 +86,33 @@ const ready=pg=>pg.waitForFunction(()=>typeof cargaSheet==="function"&&typeof in
   const ct=await pg.evaluate(t=>({s:byCode(t).s,cont:!!byCode(t).contado,nc:inv.filter(p=>p.cat==="Tubos"&&sinContar(p)).length,f:!!negocio.conteos.Tubos}),tor);
   ok(ct.s===7&&ct.cont&&ct.nc===antes-1&&antes>=1&&ct.f,"Guarda el stock contado y la fecha del conteo",ct);
 
+  // 5b. El dueño activa el conteo para vendedores: queda registrado con su nombre y el reporte avisa diferencias
+  await pg.click("#btn-config");
+  await pg.check("#cf-conteo");await pg.evaluate(()=>{closeSheet();enter("vendedor","v1");show("inventario")});
+  ok(await pg.isVisible("#btn-conteo")&&!(await pg.isVisible("#btn-carga")),"Activado, el vendedor ve Conteo rápido pero no Inventario Express");
+  await pg.click("#btn-conteo");await pg.selectOption("#ct-cat","Tubos");
+  await pg.fill("#ct-"+tor,"2");await pg.click("#ct-save");
+  const lg=await pg.evaluate(t=>{const x=negocio.conteoLog[negocio.conteoLog.length-1];return{por:x.por,antes:x.cambios[0].antes,v:x.cambios[0].v,cp:byCode(t).contadoPor}},tor);
+  ok(lg.por==="Miguel"&&lg.antes===7&&lg.v===2&&lg.cp==="Miguel","El conteo del vendedor queda registrado con su nombre y lo que había antes",lg);
+  await pg.evaluate(()=>enter("dueno",null,true));await pg.evaluate(()=>closeSheet());
+  const cr=await pg.evaluate(()=>{const d=datosReporte(hoyISO(0));Object.assign(d,{ej:false,low:[],pend:[],ventas:[{}],totSem:0,top:[],pares:{},ag30:{},caja:null,secs:null});return consejos(d)});
+  ok(cr.some(t=>/Miguel contó 1 producto de Tubos: 1 con diferencias grandes/.test(t)),"El reporte del dueño avisa el conteo del vendedor con diferencias",cr);
+
+  // 5c. Ordenar por precio
+  await pg.evaluate(()=>{show("inventario");catSel="Todas";$("#inv-q").value=""});
+  await pg.selectOption("#inv-ord","asc");
+  const asc=await pg.evaluate(()=>[...document.querySelectorAll("#inv .item .pr")].slice(0,40).map(e=>parseFloat(e.textContent.replace(/[^\d.]/g,""))));
+  await pg.selectOption("#inv-ord","desc");
+  const desc=await pg.evaluate(()=>[...document.querySelectorAll("#inv .item .pr")].slice(0,40).map(e=>parseFloat(e.textContent.replace(/[^\d.]/g,""))));
+  ok(asc.length>10&&asc.every((v,i)=>!i||asc[i-1]<=v)&&desc.every((v,i)=>!i||desc[i-1]>=v)&&desc[0]>=asc[asc.length-1],"Ordena por precio de menor a mayor y de mayor a menor",{asc:asc.slice(0,5),desc:desc.slice(0,5)});
+  await pg.selectOption("#inv-ord","cat");
+
   // 6. Formulario: stock vacío = sin contar
   const pf=await pg.evaluate(()=>{const p=inv.find(x=>x.creado&&sinContar(x));editProduct(p);const v=$("#pf-s").value;$(".sheet .btn.primary").click();return{v,s:byCode(p.c).s}});
   ok(pf.v===""&&pf.s===null,"Editar un producto sin contar no le pone 0 de stock",pf);
 
   // 7. Reporte: consejo de contar y de revisar lo creado
-  const cs=await pg.evaluate(()=>{const d=datosReporte(hoyISO(0));Object.assign(d,{ej:false,low:[],pend:[],ventas:[{}],totSem:0,top:[],pares:{},ag30:{},caja:null,secs:null});clientes=clientes.filter(c=>c.ejemplo);return consejos(d)});
+  const cs=await pg.evaluate(()=>{negocio.conteoLog=[];const d=datosReporte(hoyISO(0));Object.assign(d,{ej:false,low:[],pend:[],ventas:[{}],totSem:0,top:[],pares:{},ag30:{},caja:null,secs:null});clientes=clientes.filter(c=>c.ejemplo);return consejos(d)});
   ok(cs.some(t=>/productos? nuevos? al vender/.test(t))&&cs.some(t=>/sin contar\. Hoy cuenta/.test(t)),"El reporte sugiere revisar lo creado y qué categoría contar",cs);
   // Nombre comercial en un solo lugar
   ok(await pg.evaluate(()=>$("#btn-carga").textContent.includes(NOMBRES.carga)&&$("#btn-conteo").textContent.includes(NOMBRES.conteo)),"Los nombres salen de una sola constante");
