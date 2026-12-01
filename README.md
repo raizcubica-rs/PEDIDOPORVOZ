@@ -30,4 +30,4 @@ El negocio no necesita contar ni cargar su inventario antes de empezar:
 
 Los nombres comerciales están en la constante `NOMBRES` de `index.html`.
 
-Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores) , `node tests/reporte.js` (reporte y aviso) `node tests/borrar.js` (borrar datos) , `node tests/carga.js` (arranque sin carga) y `node tests/marcas.js` (marcas).
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores), `node tests/reporte.js` (reporte y aviso), `node tests/borrar.js` (borrar datos), `node tests/carga.js` (arranque sin carga) y `node tests/marcas.js` (marcas).
