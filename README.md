@@ -28,6 +28,8 @@ El negocio no necesita contar ni cargar su inventario antes de empezar:
 
 **Marcas:** desde la ficha de un producto, "Duplicar con otra marca" crea una copia con otra marca y precio. Si se dicta sin marca, el pedido pregunta cuál; si se dice la marca, la toma directo.
 
+**Precio por mayor:** en la ficha del producto, precio por mayor y "desde" cuántas unidades. Se aplica solo al llegar a esa cantidad, siempre con clientes marcados como mayoristas, o en todo el pedido si el dueño marca "Venta por mayor" (o lo dicta). El dueño puede poner un precio especial a una línea. El reporte separa lo vendido por mayor y los descuentos.
+
 Los nombres comerciales están en la constante `NOMBRES` de `index.html`.
 
-Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores), `node tests/reporte.js` (reporte y aviso), `node tests/borrar.js` (borrar datos), `node tests/carga.js` (arranque sin carga) y `node tests/marcas.js` (marcas).
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores), `node tests/reporte.js` (reporte y aviso), `node tests/borrar.js` (borrar datos), `node tests/carga.js` (arranque sin carga), `node tests/marcas.js` (marcas) y `node tests/mayor.js` (precio por mayor).

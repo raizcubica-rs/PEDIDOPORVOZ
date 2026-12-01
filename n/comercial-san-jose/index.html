@@ -206,6 +206,8 @@ table.pt .n{text-align:right;white-space:nowrap}
 .pill.real{background:var(--brand-soft);color:var(--brand)}
 .pill.fav{background:var(--ok-soft);color:var(--ok)}
 .pill.ex{background:var(--warn-bg);color:var(--warn-ink)}
+.pill.esp{background:var(--brand-soft);color:var(--brand)}
+.price-btn{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;cursor:pointer}
 .pill.nc{color:var(--muted);border:1px dashed var(--line)}
 .chip.new,.chip.marca{border-color:var(--brand);color:var(--brand)}
 .arranque{margin-bottom:6px}
@@ -286,6 +288,7 @@ dl.ficha dd{margin:0;font-weight:600}
     <div class="banner" id="demo-banner" hidden><span>Pedido de ejemplo dictado. Así queda en segundos.</span><button class="btn small" id="btn-clear-demo">Empezar pedido nuevo</button></div>
     <div class="banner" id="cli-banner" hidden></div>
     <div class="row between"><h2>Pedido</h2><div class="row"><button class="btn small ghost" id="btn-clear">Borrar todo</button><button class="btn small" id="btn-add">+ Agregar producto</button></div></div>
+    <label class="toggle" id="mayor-row" style="margin:4px 0 8px"><input type="checkbox" id="mayor-on"> Venta por mayor (usa el precio por mayor de cada producto)</label>
     <div class="lines" id="lines"></div>
   </section>
 
@@ -540,7 +543,7 @@ function buildInv(){
   inv.forEach(q=>{const k=q.n+"|"+(q.syn||[]).join("|")+"|"+q.cat+"|"+(q.tipo||"")+"|"+(q.ficha.marca||""),o=prev.get(q.c);
     if(o&&o._k===k){q._name=o._name;q._nums=o._nums;q._syn=o._syn;q._synPh=o._synPh;q._cat=o._cat;q._tipo=o._tipo;q._marca=o._marca}else indexProduct(q);q._k=k});
 }
-let order=[]; let isDemo=false; let orderStart=null;
+let order=[]; let isDemo=false; let orderStart=null; let mayor=false;
 let cliente={id:null,nombre:"",cel:"",doc:"",promo:false};
 let role="vendedor";
 
@@ -806,7 +809,8 @@ function datosReporte(dia){
   const pend=(pedidos||[]).filter(p=>p.estado==="pendiente");
   const caja=cajas[dia]&&cajas[dia].cierre?cajas[dia].cierre:null;
   const withT=ventas.filter(v=>v.secs!=null),secs=withT.length?withT.reduce((a,v)=>a+v.secs,0)/withT.length:null;
-  return{dia,ej,ventas,total,totPrev,totSem,cob,porVend,top,rank30,low,pend,caja,secs,pares,ag30};
+  let mayorT=0,espDesc=0;ventas.forEach(v=>v.items.forEach(i=>{if(i.tipo==="por mayor")mayorT+=i.p*i.q;else if(i.tipo==="precio especial"&&i.lista>i.p)espDesc+=(i.lista-i.p)*i.q}));
+  return{dia,ej,ventas,total,totPrev,totSem,cob,porVend,top,rank30,low,pend,caja,secs,pares,ag30,mayorT,espDesc};
 }
 
 function consejos(d){
@@ -846,6 +850,8 @@ function textoReporte(dia){
   if(cmp.length)L.push("📊 "+cmp.join(" · "));
   const cb=Object.entries(d.cob).filter(x=>x[1]>0);
   if(cb.length)L.push("💵 Cobrado: "+cb.map(([m,v])=>m+" "+money(v)).join(" · "));
+  if(d.mayorT>0)L.push("📦 Por mayor: "+money(d.mayorT)+" ("+Math.round(d.mayorT/d.total*100)+"% de lo vendido)");
+  if(d.espDesc>0)L.push("✏️ Descuentos por precio especial: "+money(d.espDesc));
   const pv=Object.entries(d.porVend);
   if(pv.length>1)L.push("👤 Por vendedor: "+pv.sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+" "+money(v)).join(" · "));
   if(d.caja)L.push("🧾 Caja: "+(Math.abs(d.caja.dif)<0.05?"cuadró":(d.caja.dif<0?"faltaron ":"sobraron ")+money(Math.abs(d.caja.dif))));
@@ -1262,6 +1268,7 @@ function matchProduct(text){
 }
 function parseOrder(raw){
   let t=numerize(norm(raw));
+  let porMayor=false;t=t.replace(/\b(?:al\s+|precio\s+(?:de\s+|por\s+)?)?(?:por\s+)?mayor(?:eo)?\b/g,()=>{porMayor=true;return ","});
   const segs=t.split(/\s*(?:[,;\n]|(?<!\d)\.(?!\d)|\.(?=\s|$)|\by\b|\be\b|\bmas\b|\bademas\b|\btambien\b|\bluego\b|\bdespues\b)\s*/);
   const out=[];
   segs.forEach(seg=>{
@@ -1288,10 +1295,14 @@ function parseOrder(raw){
     }
     fixQ(line);out.push(line);
   });
+  out.mayor=porMayor;
   return out;
 }
 function addFromText(text){
   const lines=parseOrder(text);
+  // "al por mayor" dictado: solo el dueño activa el precio por mayor para todo el pedido
+  if(lines.mayor){if(isOwner())mayor=true;else toast("Solo el dueño activa “Venta por mayor”. Igual se aplica solo desde la cantidad mínima o con un cliente mayorista.")}
+  if(!lines.length&&lines.mayor){if(isDemo){order=[];isDemo=false}renderOrder();if(mayor)toast("Precios por mayor activados");return}
   if(!lines.length){toast("No reconocí productos. Intenta de nuevo.");return}
   if(isDemo){order=[];isDemo=false}
   if(!orderStart)orderStart=Date.now();
@@ -1314,17 +1325,37 @@ function faltantes(lines){
 function pendientes(){return order.filter(l=>!validLines().includes(l))}
 function pendDesc(l){const p=l.code&&byCode(l.code);if(p&&p.u==="m2")return fmtQ(l.q)+" x "+p.n+" (falta la medida)";return fmtQ(l.q)+" x "+(p?p.n:(l.heard||"producto").replace(/^\d+(\.\d+)?\s*/,""))+" (por identificar)"}
 // El pedido en curso se guarda en el celular: si se recarga o se cierra la app, sigue ahí
-function saveDraft(){if(isDemo)return;save("borrador",{order,cliente,ent:{on:ent.on,touched:!!ent.touched,fecha:ent.fecha,pct:ent.pct},orderStart})}
+function saveDraft(){if(isDemo)return;save("borrador",{order,cliente,ent:{on:ent.on,touched:!!ent.touched,fecha:ent.fecha,pct:ent.pct},orderStart,mayor})}
 function loadDraft(){
   const d=load("borrador",null);if(!d||!Array.isArray(d.order))return false;
   order=d.order.filter(l=>l&&typeof l==="object").map(l=>Object.assign({id:uid(),q:1,code:null,status:"unknown",cands:[],heard:"",med:null,precio:null,dicho:""},l));
   if(d.cliente)cliente=Object.assign({id:null,nombre:"",cel:"",doc:"",promo:false},d.cliente);
   if(d.ent)Object.assign(ent,d.ent);
-  orderStart=d.orderStart||null;isDemo=false;return true;
+  orderStart=d.orderStart||null;mayor=!!d.mayor;isDemo=false;return true;
 }
 function needsCheck(l){const p=l.code&&byCode(l.code);return l.status!=="ok"||!p||(p.u==="m2"&&!l.med)}
 function m2(l){return l.med?Math.round(l.med.an*l.med.al*100)/100:0}
-function unitPrice(l){const p=byCode(l.code);return p.u==="m2"?p.p*m2(l):p.p}
+// Precio de la línea: precio especial del dueño > precio por mayor > precio normal.
+// Por mayor si: el dueño marcó "Venta por mayor", el cliente es mayorista o se llega a la cantidad mínima del producto.
+function cliMayorista(){const c=cliente.id&&clientes.find(x=>x.id===cliente.id);return !!(c&&c.mayorista)}
+function mayorAplica(l,p){return p.pm>0&&(mayor||cliMayorista()||(p.md>0&&l.q>=p.md))}
+function basePrice(l){const p=byCode(l.code);if(l.pp!=null&&l.pp>=0)return l.pp;return mayorAplica(l,p)?p.pm:p.p}
+function priceTag(l){const p=byCode(l.code);if(l.pp!=null&&l.pp>=0)return "precio especial";if(mayorAplica(l,p))return "por mayor";return ""}
+function unitPrice(l){const p=byCode(l.code);return p.u==="m2"?Math.round(basePrice(l)*m2(l)*100)/100:basePrice(l)}
+// El precio de cada línea es un botón: el dueño lo toca para poner un precio especial solo para este pedido
+function priceBtn(l,txt){const tag=priceTag(l);
+  return el("button",{class:"price-btn","aria-label":"Cambiar precio",onclick:()=>asOwner(()=>priceSheet(l))},txt,tag?" ":"",tag?el("span",{class:"pill esp"},tag):null)}
+function priceSheet(l){
+  const p=byCode(l.code);if(!p)return;
+  openSheet(sh=>{
+    const i=el("input",{id:"pp-in",type:"number",step:"0.01",inputmode:"decimal",value:basePrice(l)});
+    put(sh,el("h3",null,"Precio para esta venta"),el("p",{class:"hint"},nombreP(p)+". Precio normal "+money(p.p)+(p.pm>0?" · por mayor "+money(p.pm)+(p.md>0?" desde "+fmtQ(p.md):""):"")+(p.u==="m2"?" (por m²)":"")+". El cambio vale solo para este pedido; el inventario no cambia."),
+      el("label",{class:"field"},"Precio unitario (S/)"+(p.u==="m2"?" por m²":""),i),
+      el("button",{class:"btn primary block",onclick:()=>{const v=parseFloat(String(i.value).replace(",","."));if(!(v>=0)){toast("Escribe el precio");return}l.pp=Math.round(v*100)/100;closeSheet();renderOrder();if(current==="proforma")renderProforma();toast("Precio cambiado para este pedido")}},"Usar este precio"),
+      l.pp!=null?el("button",{class:"btn block",onclick:()=>{delete l.pp;closeSheet();renderOrder();if(current==="proforma")renderProforma()}},"Volver al precio de lista"):null,
+      el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
+  });
+}
 function lineTotal(l){const p=l.code&&byCode(l.code);if(!p||(p.u==="m2"&&!l.med))return 0;return unitPrice(l)*l.q}
 // Nombre con marca, para distinguir el mismo producto en varias marcas
 function nombreP(p){const m=p&&p.ficha&&p.ficha.marca;return p?p.n+(m&&!norm(p.n).includes(norm(m))?" "+m:""):""}
@@ -1334,9 +1365,10 @@ function validLines(){return order.filter(l=>{const p=l.code&&byCode(l.code);ret
 function hasM2(){return validLines().some(l=>byCode(l.code).u==="m2")}
 function renderOrder(){
   const box=$("#lines");box.textContent="";
+  const mo=$("#mayor-on");if(mo)mo.checked=mayor;
   $("#demo-banner").hidden=!isDemo;
   const cb=$("#cli-banner");cb.hidden=!cliente.nombre;cb.textContent="";
-  if(cliente.nombre)cb.append(el("span",null,"Cliente: ",el("b",null,cliente.nombre)),el("button",{class:"btn small",onclick:()=>{cliente={id:null,nombre:"",cel:"",doc:"",promo:false};renderOrder()}},"Quitar"));
+  if(cliente.nombre)cb.append(el("span",null,"Cliente: ",el("b",null,cliente.nombre),cliMayorista()?el("span",{class:"pill esp",style:"margin-left:6px"},"mayorista"):null),el("button",{class:"btn small",onclick:()=>{cliente={id:null,nombre:"",cel:"",doc:"",promo:false};renderOrder()}},"Quitar"));
   if(!order.length)box.append(el("div",{class:"empty"},"Todavía no hay productos. Toca el micrófono y dicta el pedido como se lo dirías a un ayudante."));
   const falta=faltantes();
   order.forEach(l=>{
@@ -1356,9 +1388,10 @@ function renderOrder(){
       an.addEventListener("change",upd);al.addEventListener("change",upd);
       meta=el("div",{style:"display:flex;flex-direction:column;gap:6px"},
         el("div",{class:"med"},"Medida (m):",an,"×",al),
-        l.med?el("div",{class:"pmeta"},el("span",null,money(p.p)+"/m² × "+m2(l)+" m² × "+l.q),el("strong",null,money(lineTotal(l)))):el("div",{class:"flag"},"Falta la medida (ancho × alto)"));
+        l.med?el("div",{class:"pmeta"},el("span",null,priceBtn(l,money(basePrice(l))+"/m²")," × "+m2(l)+" m² × "+l.q),el("strong",null,money(lineTotal(l)))):el("div",{class:"flag"},"Falta la medida (ancho × alto)"));
     }else{const fx=falta.find(x=>x.p.c===p.c);
-      meta=el("div",{class:"pmeta"},el("span",null,money(p.p)+" × "+fmtQ(l.q)+(p.u==="metro"?" m":"")),el("strong",null,money(p.p*l.q)));
+      meta=el("div",{class:"pmeta"},el("span",null,priceBtn(l,money(basePrice(l)))," × "+fmtQ(l.q)+(p.u==="metro"?" m":"")),el("strong",null,money(lineTotal(l))));
+      if(p.pm>0&&p.md>0&&!mayorAplica(l,p)&&l.pp==null&&l.q>=p.md*.6)meta=el("div",{style:"display:flex;flex-direction:column;gap:6px"},meta,el("div",{class:"hint"},"Desde "+fmtQ(p.md)+" el precio baja a "+money(p.pm)+"."));
       if(fx)meta=el("div",{style:"display:flex;flex-direction:column;gap:6px"},meta,el("div",{class:"flag"},"Stock: solo hay "+fmtQ(fx.hay)+" "+(u=>fx.hay===1?u:u+(/[aeiou]$/.test(u)?"s":"es"))(UNIDADES[p.u]||p.u)+". Faltan "+fmtQ(Math.round((fx.pide-fx.hay)*100)/100)+"."))}
     const main=el("div",{class:"line-main"},
       el("button",{class:"pname",onclick:()=>openPicker(l)},el("u",null,p?(l.status!=="ok"&&variantes(p).length>1?p.n+" (elige la marca)":nombreP(p)):"¿Qué producto es?")),meta,
@@ -1588,7 +1621,7 @@ function registrarVenta(){
   const secs=orderStart?Math.round((Date.now()-orderStart)/1000):null;
   const c=upsertCliente(tot);
   const n=negocio.siguiente;
-  const venta={n,f:new Date().toISOString(),cli:c?c.nombre:"",cliId:c?c.id:null,t:tot,pagado,metodo,vendedor:quien(),vid:vendId,secs,items:vl.map(l=>({c:l.code,q:l.q,p:unitPrice(l),d:lineDesc(l)}))};
+  const venta={n,f:new Date().toISOString(),cli:c?c.nombre:"",cliId:c?c.id:null,t:tot,pagado,metodo,vendedor:quien(),vid:vendId,secs,items:vl.map(l=>{const t=priceTag(l),it={c:l.code,q:l.q,p:unitPrice(l),d:lineDesc(l)};if(t){it.lista=byCode(l.code).p;it.tipo=t}return it}),mayor:(mayor||cliMayorista())||undefined};
   history.push(venta);
   cobros.push({f:venta.f,monto:pagado,metodo,ref:"N° "+pad(n)+(ent.on?" inicial":"")});
   if(ent.on&&pagado<tot)pedidos.push({id:uid(),n,f:venta.f,cliId:venta.cliId,cli:venta.cli||"Cliente de mostrador",cel:c?c.cel:cliente.cel,items:venta.items.map(i=>fmtQ(i.q)+" x "+i.d),total:tot,inicial:pagado,saldo:Math.round((tot-pagado)*100)/100,entrega:ent.fecha,estado:"pendiente"});
@@ -1597,7 +1630,7 @@ function registrarVenta(){
   toast(ent.on&&pagado<tot?"Pedido N° "+pad(n)+" registrado. Saldo "+money(tot-pagado)+" a la entrega.":"Venta N° "+pad(n)+" registrada. Stock actualizado.");
   newOrder();show("resumen");
 }
-function newOrder(){const pg=$("#pago");if(pg)pg.value="Efectivo";order=[];isDemo=false;orderStart=null;cliente={id:null,nombre:"",cel:"",doc:"",promo:false};ent.on=false;ent.touched=false;ent.fecha=hoyISO(2);ent.pct=50;renderOrder()}
+function newOrder(){const pg=$("#pago");if(pg)pg.value="Efectivo";order=[];isDemo=false;mayor=false;orderStart=null;cliente={id:null,nombre:"",cel:"",doc:"",promo:false};ent.on=false;ent.touched=false;ent.fecha=hoyISO(2);ent.pct=50;renderOrder()}
 $("#btn-new").addEventListener("click",()=>{newOrder();show("pedido")});
 function persist(){
   const ok=[save("negocio",negocio),save("inv-over",overrides),save("inv-custom",custom),save("ventas",history),save("cobros",cobros),save("clientes",clientes),save("pedidos",pedidos),save("campanas",campanas),save("cajas",cajas)].every(Boolean);
@@ -1646,11 +1679,12 @@ function invItem(p){
   const nc=sinContar(p),low=p.u!=="m2"&&!nc&&p.s<=lowLimit(p);
   return el("button",{class:"item",onclick:()=>showProduct(p)},thumb(p),
     el("span",{class:"nm"},nombreP(p)),el("span",{class:"pr"},money(p.p)+(p.u==="m2"?"/m²":"")),
-    el("span",{class:"sub"},(p.tipo||p.cat)+" · "+p.c,p.real?" ":"",p.real?el("span",{class:"pill real"},"precio real"):null),
+    el("span",{class:"sub"},(p.tipo||p.cat)+" · "+p.c+(p.pm>0?" · mayor "+money(p.pm):""),p.real?" ":"",p.real?el("span",{class:"pill real"},"precio real"):null),
     el("span",{class:"pill "+(nc?"nc":low?"low":"okp")},p.u==="m2"?"a medida":nc?"Sin contar":(low?"Bajo: ":"")+p.s+" "+p.u));
 }
 $("#inv-q").addEventListener("input",renderInv);
 $("#inv-ord").addEventListener("change",renderInv);
+$("#mayor-on").addEventListener("change",e=>{const on=e.target.checked;e.target.checked=mayor;asOwner(()=>{mayor=on;if(isDemo)isDemo=false;renderOrder();if(current==="proforma")renderProforma();toast(mayor?"Precios por mayor activados":"Precios normales")})});
 $("#btn-carga").textContent="🎤 "+NOMBRES.carga;$("#btn-conteo").textContent="✓ "+NOMBRES.conteo;
 $("#btn-carga").addEventListener("click",()=>asOwner(cargaSheet));
 $("#btn-conteo").addEventListener("click",()=>conteoSheet());
@@ -1659,7 +1693,7 @@ function showProduct(p){
     const img=thumb(p,"hero-img");
     const dl=el("dl",{class:"ficha"});
     const add=(k,v)=>{if(v!==undefined&&v!==null&&String(v).trim()!=="")dl.append(el("dt",null,k),el("dd",null,String(v)))};
-    add("Categoría",p.cat+" › "+(p.tipo||"General"));add("Se vende por",UNIDADES[p.u]||p.u);add("Precio",money(p.p)+(p.u==="m2"?" por m²":""));
+    add("Categoría",p.cat+" › "+(p.tipo||"General"));add("Se vende por",UNIDADES[p.u]||p.u);add("Precio",money(p.p)+(p.u==="m2"?" por m²":""));if(p.pm>0)add("Precio por mayor",money(p.pm)+(p.md>0?" desde "+fmtQ(p.md)+" "+(UNIDADES[p.u]||p.u):" (con venta por mayor o cliente mayorista)"));
     if(p.u!=="m2")add("Stock",sinContar(p)?"Sin contar (se cuenta con "+NOMBRES.conteo+")":p.s+" "+p.u+(p.s<=lowLimit(p)?" (bajo)":"")+(p.contado?" · contado "+cuando(p.contado)+(p.contadoPor?" por "+p.contadoPor:""):""));
     if(p.creado)add("Creado",cuando(p.creado.f)+" por "+p.creado.por);
     FICHA_CAMPOS.forEach(([k,lab])=>{if(k==="costo"&&role!=="dueno")return;add(lab,k==="costo"&&p.ficha[k]?money(+p.ficha[k]):p.ficha[k])});
@@ -1689,6 +1723,8 @@ function productForm(p,isNew){
       u:el("select",{id:"pf-u"},...Object.keys(UNIDADES).map(u=>el("option",{value:u,selected:u===(p.u||"unid")},UNIDADES[u]))),
       p:el("input",{id:"pf-p",type:"number",step:"0.10",inputmode:"decimal",value:p.p!=null?p.p:""}),
       s:el("input",{id:"pf-s",type:"number",inputmode:"numeric",value:p.s!=null&&p.s!==""?p.s:"",placeholder:"Sin contar"}),
+      pm:el("input",{id:"pf-pm",type:"number",step:"0.10",inputmode:"decimal",value:p.pm>0?p.pm:"",placeholder:"Opcional"}),
+      md:el("input",{id:"pf-md",type:"number",step:"any",inputmode:"decimal",value:p.md>0?p.md:"",placeholder:"Ej. 12"}),
       min:el("input",{id:"pf-min",type:"number",inputmode:"numeric",value:p.min!=null?p.min:lowLimit(Object.assign({u:"unid"},p))}),
       syn:el("input",{id:"pf-syn",value:(p.syn||[]).join(", "),placeholder:"Ej. bisagra de 4, recta grande"})};
     const fx={};FICHA_CAMPOS.forEach(([k,lab])=>{fx[k]=el("input",{id:"pf-"+k,value:(p.ficha||{})[k]||"",inputmode:k==="costo"?"decimal":null})});
@@ -1697,15 +1733,18 @@ function productForm(p,isNew){
     if(!isNew)sh.append(img,el("div",{class:"row"},el("button",{class:"btn small",onclick:()=>{photoTarget=p;photoDone=null;$("#file-photo").click()}},fotos[p.c]?"Cambiar foto":"Tomar foto"),fotos[p.c]?el("button",{class:"btn small ghost",onclick:()=>{delete fotos[p.c];save("fotos",fotos);renderInv();editProduct(byCode(p.c))}},"Quitar foto"):null,el("span",{class:"hint"},fotos[p.c]?"":"Sin foto se muestra el ícono de la categoría.")));
     sh.append(el("label",{class:"field"},"Nombre",f.n),el("div",{class:"grid2"},el("label",{class:"field"},"Categoría",f.cat),el("label",{class:"field"},"Tipo",f.tipo)),
       el("div",{class:"grid2"},el("label",{class:"field"},"Se vende por",f.u),el("label",{class:"field"},"Precio (S/)",f.p)),
+      el("div",{class:"grid2"},el("label",{class:"field"},"Precio por mayor (S/)",f.pm),el("label",{class:"field"},"Por mayor desde (cantidad)",f.md)),
+      el("p",{class:"hint"},"Se aplica solo desde esa cantidad, o siempre con clientes mayoristas. Sin cantidad, solo con clientes mayoristas o al marcar “Venta por mayor”."),
       el("div",{class:"grid2"},el("label",{class:"field"},"Stock",f.s),el("label",{class:"field"},"Avisar cuando baje de",f.min)),
       el("label",{class:"field"},"Otros nombres que usan los clientes (separados por coma)",f.syn),
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Ficha técnica (opcional)"),
       ...FICHA_CAMPOS.map(([k,lab])=>el("label",{class:"field"},lab,fx[k])),
       el("button",{class:"btn primary block",onclick:()=>{
-        const np=parseFloat(f.p.value),ns=parseInt(f.s.value),nm=parseInt(f.min.value);
+        const np=parseFloat(f.p.value),ns=parseInt(f.s.value),nm=parseInt(f.min.value),npm=parseFloat(f.pm.value),nmd=parseFloat(f.md.value);
+        if(npm>0&&npm>=np){toast("El precio por mayor debe ser menor que el normal");return}
         if(!f.n.value.trim()||!(np>=0)){toast("Escribe al menos el nombre y el precio");return}
         const ficha={};FICHA_CAMPOS.forEach(([k])=>{const v=fx[k].value.trim();if(v)ficha[k]=v});
-        const data={n:f.n.value.trim(),cat:f.cat.value,tipo:f.tipo.value.trim()||"General",u:f.u.value,p:np,s:f.s.value.trim()===""?null:(ns>=0?ns:0),min:nm>=0?nm:null,syn:f.syn.value.split(",").map(s=>s.trim()).filter(Boolean),ficha};
+        const data={n:f.n.value.trim(),cat:f.cat.value,tipo:f.tipo.value.trim()||"General",u:f.u.value,p:np,s:f.s.value.trim()===""?null:(ns>=0?ns:0),min:nm>=0?nm:null,pm:npm>0?npm:null,md:npm>0&&nmd>0?nmd:null,syn:f.syn.value.split(",").map(s=>s.trim()).filter(Boolean),ficha};
         if(isNew){custom.push(Object.assign({c:"NEW-"+uid().slice(0,4).toUpperCase(),real:false},data))}
         else{if(data.s!==p.s)data.contado=new Date().toISOString();setProd(p.c,data)}
         persist();buildInv();closeSheet();renderInv();renderOrder();toast("Guardado")}},isNew?"Guardar producto":"Guardar cambios"),
@@ -1765,12 +1804,14 @@ function clienteForm(c){
     const f={nombre:el("input",{id:"cl-n",value:c.nombre}),cel:el("input",{id:"cl-c",value:c.cel,inputmode:"tel"}),doc:el("input",{id:"cl-d",value:c.doc,inputmode:"numeric"}),
       tipo:el("select",{id:"cl-t"},...["Particular","Carpintero","Mueblería","Empresa","Instalador"].map(t=>el("option",{selected:t===c.tipo},t))),notas:el("input",{id:"cl-x",value:c.notas||"",placeholder:"Ej. pide cierre lento, paga con Yape"})};
     const promo=el("input",{type:"checkbox",id:"cl-p",checked:!!c.promo});
+    const may=el("input",{type:"checkbox",id:"cl-m",checked:!!c.mayorista,disabled:!isOwner()});
     sh.append(el("h3",null,isNew?"Nuevo cliente":"Editar cliente"),el("label",{class:"field"},"Nombre",f.nombre),el("div",{class:"grid2"},el("label",{class:"field"},"Celular",f.cel),el("label",{class:"field"},"DNI / RUC",f.doc)),el("label",{class:"field"},"Tipo de cliente",f.tipo),el("label",{class:"field"},"Notas",f.notas),
+      el("label",{class:"toggle"},may,"Cliente mayorista: siempre paga el precio por mayor"+(isOwner()?"":" (solo el dueño lo cambia)")),
       el("label",{class:"toggle"},promo,"Aceptó recibir promociones por WhatsApp"),
       el("p",{class:"hint"},"Envía promociones solo a quien lo aceptó. Así se cuida la confianza del cliente y la Ley de Protección de Datos Personales."),
       el("button",{class:"btn primary block",onclick:()=>{
         if(!f.nombre.value.trim()){toast("Escribe el nombre");return}
-        const data={nombre:f.nombre.value.trim(),cel:f.cel.value.trim(),doc:f.doc.value.trim(),tipo:f.tipo.value,notas:f.notas.value.trim(),promo:promo.checked};
+        const data={nombre:f.nombre.value.trim(),cel:f.cel.value.trim(),doc:f.doc.value.trim(),tipo:f.tipo.value,notas:f.notas.value.trim(),promo:promo.checked,mayorista:isOwner()?may.checked:!!c.mayorista};
         if(isNew)clientes.push(Object.assign({id:uid(),compras:0,gastado:0,ultima:null,creado:new Date().toISOString()},data));else Object.assign(c,data);
         persist();closeSheet();renderClientes();toast("Cliente guardado")}},"Guardar"),
       el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
@@ -1946,7 +1987,7 @@ $("#btn-cli-pdf").addEventListener("click",()=>{
 });
 $("#btn-inv-xlsx").addEventListener("click",()=>{
   const owner=role==="dueno";
-  xlsxSave("inventario-"+hoyISO(0)+".xlsx",[["Inventario",inv.map(p=>{const r={"Código":p.c,"Producto":p.n,"Categoría":p.cat,"Tipo":p.tipo||"","Unidad":p.u,"Precio":p.p,"Stock":p.u==="m2"?"":sinContar(p)?"sin contar":p.s,"Otros nombres":(p.syn||[]).join(", "),"Medida":p.ficha.medida||"","Material":p.ficha.material||"","Marca":p.ficha.marca||"","Proveedor":p.ficha.proveedor||""};if(owner)r["Precio de compra"]=p.ficha.costo||"";return r})]]);
+  xlsxSave("inventario-"+hoyISO(0)+".xlsx",[["Inventario",inv.map(p=>{const r={"Código":p.c,"Producto":p.n,"Categoría":p.cat,"Tipo":p.tipo||"","Unidad":p.u,"Precio":p.p,"Precio por mayor":p.pm||"","Mayor desde":p.md||"","Stock":p.u==="m2"?"":sinContar(p)?"sin contar":p.s,"Otros nombres":(p.syn||[]).join(", "),"Medida":p.ficha.medida||"","Material":p.ficha.material||"","Marca":p.ficha.marca||"","Proveedor":p.ficha.proveedor||""};if(owner)r["Precio de compra"]=p.ficha.costo||"";return r})]]);
 });
 $("#btn-ventas-xlsx").addEventListener("click",()=>{
   if(!history.length){toast("Aún no hay ventas registradas para exportar");return}
@@ -1962,7 +2003,7 @@ $("#btn-import").addEventListener("click",()=>asOwner(()=>{
   openSheet(sh=>{
     sh.append(el("h3",null,"Importar productos"),
       el("p",{class:"hint"},"Sube la lista de precios en Excel (.xlsx o .csv) o en PDF. Necesito al menos el nombre del producto y el precio. Si el producto ya existe, actualizo su precio y stock."),
-      el("p",{class:"hint"},"Columnas que reconozco: Código, Producto, Categoría, Tipo, Unidad, Precio, Stock, Otros nombres, Medida, Material, Marca, Proveedor, Precio de compra."),
+      el("p",{class:"hint"},"Columnas que reconozco: Código, Producto, Categoría, Tipo, Unidad, Precio, Precio por mayor, Mayor desde, Stock, Otros nombres, Medida, Material, Marca, Proveedor, Precio de compra."),
       el("button",{class:"btn primary block",onclick:()=>{closeSheet();$("#file-import").click()}},"Elegir archivo"),
       el("button",{class:"btn block",onclick:()=>$("#btn-inv-xlsx").click()},"Descargar plantilla (inventario actual en Excel)"),
       el("button",{class:"btn ghost block",onclick:closeSheet},"Cancelar"));
@@ -1977,11 +2018,11 @@ async function parseXlsx(file){
   let hi=data.findIndex(r=>r.some(c=>/producto|nombre|descrip|articulo/i.test(norm(String(c)))));
   let col={};
   if(hi>=0)data[hi].forEach((h,i)=>{h=norm(String(h));const set=k=>{if(col[k]==null)col[k]=i};
-    if(/codigo|^cod\b|sku/.test(h))set("code");else if(/costo|compra/.test(h))set("costo");else if(/precio|p\.?\s*unit|venta|pvp/.test(h))set("price");else if(/stock|cant|existencia/.test(h))set("stock");else if(/categ|familia|linea/.test(h))set("cat");else if(/tipo|subcat/.test(h))set("tipo");else if(/unidad|^u\.?m/.test(h))set("unit");else if(/otros nombres|sinonim|alias/.test(h))set("syn");else if(/medida/.test(h))set("medida");else if(/material/.test(h))set("material");else if(/marca/.test(h))set("marca");else if(/proveedor/.test(h))set("proveedor");else if(/producto|nombre|descrip|articulo/.test(h))set("name")});
+    if(/codigo|^cod\b|sku/.test(h))set("code");else if(/costo|compra/.test(h))set("costo");else if(/mayor.*desde|desde/.test(h))set("md");else if(/mayor/.test(h))set("pm");else if(/precio|p\.?\s*unit|venta|pvp/.test(h))set("price");else if(/stock|cant|existencia/.test(h))set("stock");else if(/categ|familia|linea/.test(h))set("cat");else if(/tipo|subcat/.test(h))set("tipo");else if(/unidad|^u\.?m/.test(h))set("unit");else if(/otros nombres|sinonim|alias/.test(h))set("syn");else if(/medida/.test(h))set("medida");else if(/material/.test(h))set("material");else if(/marca/.test(h))set("marca");else if(/proveedor/.test(h))set("proveedor");else if(/producto|nombre|descrip|articulo/.test(h))set("name")});
   else{hi=-1;col={name:0,price:1,stock:2}}
   if(col.name==null||col.price==null)return[];
   const g=(r,k)=>col[k]!=null?String(r[col[k]]==null?"":r[col[k]]).trim():"";
-  return data.slice(hi+1).map(r=>({code:g(r,"code"),name:g(r,"name"),price:num(r[col.price]),stock:col.stock!=null&&g(r,"stock")!==""?num(r[col.stock]):null,cat:g(r,"cat"),tipo:g(r,"tipo"),unit:g(r,"unit"),syn:g(r,"syn"),ficha:{medida:g(r,"medida"),material:g(r,"material"),marca:g(r,"marca"),proveedor:g(r,"proveedor"),costo:g(r,"costo")}})).filter(r=>r.name&&r.price>0);
+  return data.slice(hi+1).map(r=>({code:g(r,"code"),name:g(r,"name"),price:num(r[col.price]),pm:col.pm!=null?num(r[col.pm]):NaN,md:col.md!=null?num(r[col.md]):NaN,stock:col.stock!=null&&g(r,"stock")!==""?num(r[col.stock]):null,cat:g(r,"cat"),tipo:g(r,"tipo"),unit:g(r,"unit"),syn:g(r,"syn"),ficha:{medida:g(r,"medida"),material:g(r,"material"),marca:g(r,"marca"),proveedor:g(r,"proveedor"),costo:g(r,"costo")}})).filter(r=>r.name&&r.price>0);
 }
 async function parsePdf(file){
   await loadLib("pdfjs");
@@ -2029,9 +2070,9 @@ function previewImport(rows,src,isPdf){
         plan.forEach(({r,p,cat})=>{
           const ficha={};Object.keys(r.ficha||{}).forEach(k=>{if(r.ficha[k])ficha[k]=r.ficha[k]});
           const stockOk=r.stock!=null&&!isNaN(r.stock);
-          if(p){const c=custom.find(x=>x.c===p.c);const upd={p:r.price};if(stockOk)upd.s=r.stock;if(Object.keys(ficha).length)upd.ficha=Object.assign({},p.ficha,ficha);
+          if(p){const c=custom.find(x=>x.c===p.c);const upd={p:r.price};if(stockOk)upd.s=r.stock;if(r.pm>0){upd.pm=r.pm;if(r.md>0)upd.md=r.md}if(Object.keys(ficha).length)upd.ficha=Object.assign({},p.ficha,ficha);
             if(c)Object.assign(c,upd);else overrides[p.c]=Object.assign({},overrides[p.c]||{},upd)}
-          else custom.push({c:r.code||"IMP-"+uid().slice(0,5).toUpperCase(),cat,tipo:r.tipo||"General",n:r.name,u:unitKey(r.unit),p:r.price,s:stockOk?r.stock:0,syn:r.syn?r.syn.split(",").map(s=>s.trim()).filter(Boolean):[],real:false,ficha});
+          else custom.push({c:r.code||"IMP-"+uid().slice(0,5).toUpperCase(),cat,tipo:r.tipo||"General",n:r.name,u:unitKey(r.unit),p:r.price,pm:r.pm>0?r.pm:null,md:r.pm>0&&r.md>0?r.md:null,s:stockOk?r.stock:0,syn:r.syn?r.syn.split(",").map(s=>s.trim()).filter(Boolean):[],real:false,ficha});
         });
         persist();buildInv();closeSheet();catSel="Todas";renderInv();toast(act+" actualizados y "+nuevos+" nuevos")}},"Importar "+rows.length+" productos"),
       el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
