@@ -32,6 +32,8 @@ El negocio no necesita contar ni cargar su inventario antes de empezar:
 
 **Proveedores** (solo dueño, desde Inventario): lista con llamar y WhatsApp; cada producto puede tener uno o varios proveedores con su precio de compra (el primero es el principal), lo que da el margen por producto y la ganancia estimada en el reporte; pedido para reponer agrupado por proveedor y enviado por WhatsApp; entradas de mercadería por voz que suben el stock, guardan el costo y llevan la deuda con cada proveedor.
 
+**Datos de ejemplo:** un celular nuevo muestra ventas, clientes y un pedido de ejemplo (marcados “Ventas de ejemplo”). El dueño los quita con “Quitar” en Resumen o en ⚙ → “Quitar datos de ejemplo”; desde ahí la app queda solo con datos reales, aunque se cierre, y “Reiniciar demo” deja de aparecer. Nunca toca ventas ni clientes reales.
+
 Los nombres comerciales están en la constante `NOMBRES` de `index.html`.
 
-Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores), `node tests/reporte.js` (reporte y aviso), `node tests/borrar.js` (borrar datos), `node tests/carga.js` (arranque sin carga), `node tests/marcas.js` (marcas), `node tests/mayor.js` (precio por mayor) y `node tests/proveedores.js` (proveedores).
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores), `node tests/reporte.js` (reporte y aviso), `node tests/borrar.js` (borrar datos), `node tests/carga.js` (arranque sin carga), `node tests/marcas.js` (marcas), `node tests/mayor.js` (precio por mayor) `node tests/proveedores.js` (proveedores) y `node tests/demo.js` (quitar datos de ejemplo).
