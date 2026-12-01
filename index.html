@@ -808,7 +808,7 @@ const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
 const signo=n=>(n>0?"+":"")+n+"%";
 
 function datosReporte(dia){
-  const ej=!history.length,src=ej?sampleData():{ventas:history,cobros};
+  const ej=conEjemplos(),src=ej?sampleData():{ventas:history,cobros};
   const del=d=>src.ventas.filter(v=>dayKey(v.f)===d);
   const ventas=del(dia),total=ventas.reduce((a,v)=>a+v.t,0);
   const prev=del(diaISO(dia,-1)),totPrev=prev.reduce((a,v)=>a+v.t,0);
@@ -954,7 +954,14 @@ function reporteSheet(dia,auto){
 /* ===== Borrar datos =====
    "Reiniciar demo" solo aparece mientras no hay nada real (ventas, clientes, productos propios o cambios de stock).
    Con datos reales se cambia por "Borrar todos los datos": pide el PIN del dueño, escribir BORRAR y ofrece antes el respaldo. */
-function modoDemo(){return !history.length&&!(clientes||[]).some(c=>!c.ejemplo)&&!(pedidos||[]).some(p=>!p.ejemplo)&&!custom.length&&!Object.keys(overrides).length&&!proveedores.length&&!compras.length}
+/* Las ventas de ejemplo no se guardan: se calculan al vuelo mientras el celular está en modo demo.
+   "Quitar datos de ejemplo" marca negocio.sinEjemplos para siempre (sobrevive al recargar) y solo borra lo marcado ejemplo:true. */
+function conEjemplos(){return modoDemo()}
+function quitarEjemplos(){
+  negocio.sinEjemplos=true;clientes=(clientes||[]).filter(c=>!c.ejemplo);pedidos=(pedidos||[]).filter(p=>!p.ejemplo);SAMPLE=null;
+  persist();closeSheet();refresh();toast("Datos de ejemplo quitados. Desde ahora solo ves tus ventas reales.")}
+function hayEjemplos(){return conEjemplos()||(clientes||[]).some(c=>c.ejemplo)||(pedidos||[]).some(p=>p.ejemplo)}
+function modoDemo(){return !negocio.sinEjemplos&&!history.length&&!(clientes||[]).some(c=>!c.ejemplo)&&!(pedidos||[]).some(p=>!p.ejemplo)&&!custom.length&&!Object.keys(overrides).length&&!proveedores.length&&!compras.length}
 function borrarTodoSheet(){
   openSheet(sh=>{
     const pin=pinCampo("bt-pin","PIN del dueño"),txt=el("input",{id:"bt-txt",autocomplete:"off",autocapitalize:"characters",placeholder:"BORRAR"}),err=el("p",{class:"flag",role:"alert",hidden:true});
@@ -2091,9 +2098,9 @@ function sampleData(){
 }
 function renderResumen(){
   renderMine();renderCaja();
-  const ex=!history.length;
+  const ex=conEjemplos();
   const src=ex?sampleData():{ventas:history,cobros};
-  const tag=$("#res-tag");tag.textContent="";if(ex)tag.append(el("span",{class:"tag-ex"},"Ventas de ejemplo"));
+  const tag=$("#res-tag");tag.textContent="";if(ex)tag.append(el("span",{class:"tag-ex"},"Ventas de ejemplo"),el("button",{class:"btn ghost",id:"res-quitar",style:"margin-left:6px;min-height:32px;padding:4px 10px;font-size:.8rem",onclick:quitarEjemplos},"Quitar"));
   const pb=$("#perbar");pb.textContent="";
   [[1,"Hoy"],[7,"Últimos 7 días"],[30,"Últimos 30 días"]].forEach(([n,l])=>pb.append(el("button",{class:"seg","aria-pressed":String(periodo===n),onclick:()=>{periodo=n;renderResumen()}},l)));
   const cut=hoyISO(-(periodo-1));
@@ -2436,7 +2443,7 @@ function configSheet(){
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Respaldo"),
       el("p",{class:"hint"},"Descarga una copia de inventario, fotos, clientes, ventas y pedidos. Guárdala en Google Drive o envíatela por WhatsApp."),
       el("div",{class:"grid2"},el("button",{class:"btn",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo"),el("button",{class:"btn",onclick:()=>$("#file-backup").click()},"Restaurar respaldo")),
-      ...[(clientes||[]).some(c=>c.ejemplo)||(pedidos||[]).some(p=>p.ejemplo)?el("button",{class:"btn ghost block",onclick:()=>{clientes=clientes.filter(c=>!c.ejemplo);pedidos=pedidos.filter(p=>!p.ejemplo);persist();closeSheet();refresh();toast("Datos de ejemplo borrados")}},"Borrar clientes y pedidos de ejemplo"):null,
+      ...[hayEjemplos()?el("button",{class:"btn ghost block",id:"cf-ejemplos",onclick:quitarEjemplos},"Quitar datos de ejemplo (ventas, clientes y pedidos)"):null,
       modoDemo()?el("button",{class:"btn ghost block",id:"cf-reset",onclick:()=>{if(sh.querySelector("#cf-confirm")){storeClear().catch(()=>{}).then(()=>location.reload())}else sh.append(el("p",{class:"flag",id:"cf-confirm"},"Aún no hay ventas ni clientes reales. Toca otra vez para volver a empezar."))}},"Reiniciar demo")
         :el("button",{class:"btn ghost block danger-txt",id:"cf-borrar",onclick:borrarTodoSheet},"Borrar todos los datos")].filter(Boolean),
       el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
