@@ -12,3 +12,25 @@ self.addEventListener("fetch",e=>{const req=e.request;if(req.method!=="GET")retu
   if(url.origin===location.origin||/fonts\.(googleapis|gstatic)\.com/.test(url.host)){
     e.respondWith(caches.open(CACHE).then(c=>c.match(req)).then(hit=>hit||fetch(req).then(r=>{if(r.ok||r.type==="opaque"){const cp=r.clone();caches.open(CACHE).then(c=>c.put(req,cp))}return r})))}
 });
+// Aviso del reporte diario. Chrome en Android despierta al service worker de vez en cuando
+// (Periodic Background Sync, solo con la app instalada; Chrome decide cuándo). Desde las 7 AM,
+// si el dueño activó el aviso y aún no vio el reporte de hoy, se muestra la notificación una vez.
+const ESTADO="ppv-estado|"+self.registration.scope;
+const hoyLocal=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+async function leerEstado(c,k){const r=await c.match(k);return r?r.text():""}
+async function avisoReporte(){
+  if(new Date().getHours()<7)return;
+  const c=await caches.open(ESTADO);
+  if(await leerEstado(c,"reporte-on")!=="1"||await leerEstado(c,"aviso")===hoyLocal())return;
+  if(self.Notification&&Notification.permission!=="granted")return;
+  await self.registration.showNotification("Tu reporte de ayer está listo",{body:"Tócalo para verlo y enviarlo a tu WhatsApp.",tag:"reporte",
+    icon:new URL("icons/icon-192.png",self.registration.scope).href,data:{url:new URL("./?reporte=1",self.registration.scope).href}});
+  await c.put("aviso",new Response(hoyLocal()));
+}
+self.addEventListener("periodicsync",e=>{if(e.tag==="reporte-diario")e.waitUntil(avisoReporte())});
+self.addEventListener("notificationclick",e=>{e.notification.close();
+  const url=(e.notification.data&&e.notification.data.url)||self.registration.scope;
+  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(ws=>{
+    const w=ws.find(x=>x.url.split(/[?#]/)[0]===self.registration.scope||x.url.split(/[?#]/)[0]===self.registration.scope+"index.html");
+    if(w){w.postMessage({t:"reporte"});return w.focus()}
+    return self.clients.openWindow(url)}))});

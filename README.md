@@ -8,4 +8,30 @@ Se instala en Android desde Chrome (menú ⋮ → "Instalar app") y funciona sin
 
 Cada negocio puede tener su propia app con su nombre, colores, logo e inventario, en `n/<negocio>/`, y sus datos quedan separados de los demás. Se configuran en `negocios/` y se generan con `python3 herramientas/generar.py`. Paso a paso en [negocios/LEEME.md](negocios/LEEME.md).
 
-Pruebas: `node tests/regresion.js` (la app) y `node tests/negocios.js` (apps por negocio).
+## Quién atiende
+
+Al abrir la app se elige quién atiende. El dueño entra con su PIN y ve todo; hasta 3 vendedores entran con su nombre (y su PIN si el dueño les pone uno) y no ven costos, caja, reportes ni ajustes: solo sus propias ventas del día. La primera vez, una bienvenida de 3 pasos crea el PIN del dueño y un código de recuperación por si lo olvida. La sesión del dueño se cierra sola tras 5 minutos sin uso (se cambia en ⚙). Los PIN se guardan cifrados y no van en el respaldo. Es un candado del celular: frena a un vendedor o a un curioso, no a alguien con conocimientos técnicos.
+
+## Reporte diario del dueño
+
+En Resumen, el dueño abre un reporte de ayer u hoy: ventas, comparación con el día anterior y con el mismo día de la semana pasada, cobros, ventas por vendedor, caja, lo más vendido, stock bajo, pedidos por entregar y 3 consejos calculados con reglas a partir de sus datos (sin IA). "Enviar a mi WhatsApp" abre su chat con el texto listo (número en ⚙).
+
+El aviso de las 7 AM va en capas: con la app abierta o en segundo plano, un temporizador; con la app cerrada, el service worker cuando Chrome lo despierta (Periodic Background Sync, solo Android con la app instalada, sin hora exacta); al entrar el dueño después de las 7 AM, el reporte se abre solo si no lo vio; y opcionalmente un recordatorio diario en Google Calendar. Un aviso exacto con la app cerrada necesita un servidor (fase B).
+
+## Arranque sin carga
+
+El negocio no necesita contar ni cargar su inventario antes de empezar:
+
+- **Crear al vender:** si se dicta un producto que no existe con su precio ("una llave stilson de 14 a 45"), un toque lo crea. Su stock queda "sin contar" y no genera avisos de stock bajo.
+- **Inventario Express** (solo dueño): recorrido por la tienda dictando "40 tubos PVC de media a 3.50". Crea o actualiza productos en la categoría del pasillo.
+- **Conteo rápido:** se cuenta una categoría por vez, por voz o escribiendo. El reporte diario sugiere qué categoría contar.
+
+**Marcas:** desde la ficha de un producto, "Duplicar con otra marca" crea una copia con otra marca y precio. Si se dicta sin marca, el pedido pregunta cuál; si se dice la marca, la toma directo.
+
+**Precio por mayor:** en la ficha del producto, precio por mayor y "desde" cuántas unidades. Se aplica solo al llegar a esa cantidad, siempre con clientes marcados como mayoristas, o en todo el pedido si el dueño marca "Venta por mayor" (o lo dicta). El dueño puede poner un precio especial a una línea. El reporte separa lo vendido por mayor y los descuentos.
+
+**Proveedores** (solo dueño, desde Inventario): lista con llamar y WhatsApp; cada producto puede tener uno o varios proveedores con su precio de compra (el primero es el principal), lo que da el margen por producto y la ganancia estimada en el reporte; pedido para reponer agrupado por proveedor y enviado por WhatsApp; entradas de mercadería por voz que suben el stock, guardan el costo y llevan la deuda con cada proveedor.
+
+Los nombres comerciales están en la constante `NOMBRES` de `index.html`.
+
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores), `node tests/reporte.js` (reporte y aviso), `node tests/borrar.js` (borrar datos), `node tests/carga.js` (arranque sin carga), `node tests/marcas.js` (marcas), `node tests/mayor.js` (precio por mayor) y `node tests/proveedores.js` (proveedores).
