@@ -467,6 +467,9 @@ function load(k,d){const v=STORE[k];return v===undefined||v===null?d:v}
 function save(k,v){STORE[k]=v;if(!DB){try{localStorage.setItem(LS(k),JSON.stringify(v));return true}catch(e){return false}}
   if(!dirty.size)queueMicrotask(flushStore);dirty.add(k);return true}
 let negocio=Object.assign({},NEGOCIO_DEFAULT,load("negocio",{}));
+// Si cambiaste un dato en negocios/<negocio>/negocio.json, gana sobre lo guardado en el celular.
+// Lo que el dueño cambie luego desde ⚙ se respeta hasta que vuelvas a cambiar ese mismo dato.
+if(APP_CFG.negocio){const antes=negocio._cfg||{};for(const k in APP_CFG.negocio)if(antes[k]!==APP_CFG.negocio[k])negocio[k]=APP_CFG.negocio[k];negocio._cfg=Object.assign({},APP_CFG.negocio)}
 let overrides=load("inv-over",{});
 let custom=load("inv-custom",[]);
 let fotos=load("fotos",{});

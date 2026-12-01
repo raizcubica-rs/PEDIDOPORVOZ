@@ -24,13 +24,15 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 RAIZ = Path(__file__).resolve().parent.parent
 NEGOCIOS = RAIZ / "negocios"
 SALIDA = RAIZ / "n"
 VENDOR = ["jspdf.umd.min.js", "xlsx.full.min.js", "pdf.min.js", "pdf.worker.min.js"]
-COLOR_RAIZ = "#b0195a"
+# Colores provisionales para negocios que aún no tienen el suyo (se elige uno según el nombre de la carpeta).
+COLORES_PROVISIONALES = ["#1f5fa8", "#0f766e", "#b45309", "#7c3aed", "#be123c", "#15803d", "#0e7490", "#9a3412"]
+FUENTE = Path(__file__).resolve().parent / "fuentes" / "Barlow-Bold.ttf"
 
 
 class ErrorNegocio(Exception):
@@ -218,6 +220,26 @@ def recortar(logo):
     return logo.crop(caja) if caja else logo
 
 
+def iniciales(nombre):
+    palabras = [p for p in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+", nombre)
+                if p.lower() not in {"de", "del", "la", "las", "el", "los", "y", "e", "sac", "eirl", "srl", "sa"}]
+    ignorar = {"ferreteria", "ferretería", "comercial", "distribuidora", "negocio", "inversiones", "corporacion", "corporación"}
+    utiles = [p for p in palabras if p.lower() not in ignorar] or palabras or ["N"]
+    return "".join(p[0] for p in utiles[:2]).upper()
+
+
+def logo_iniciales(nombre, color, lado=800):
+    """Logo provisional: las iniciales del negocio en blanco sobre su color."""
+    im = Image.new("RGBA", (lado, lado), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, lado - 1, lado - 1), radius=round(lado * 0.22), fill=hex_rgb(color) + (255,))
+    texto = iniciales(nombre)
+    fuente = ImageFont.truetype(str(FUENTE), round(lado * (0.50 if len(texto) > 1 else 0.60)))
+    caja = d.textbbox((0, 0), texto, font=fuente)
+    d.text(((lado - (caja[2] - caja[0])) / 2 - caja[0], (lado - (caja[3] - caja[1])) / 2 - caja[1]), texto, font=fuente, fill=(255, 255, 255, 255))
+    return im
+
+
 def icono(logo, lado, zona, redondo):
     lienzo = Image.new("RGBA", (lado, lado), (255, 255, 255, 0 if redondo else 255))
     if redondo:
@@ -253,10 +275,12 @@ def generar(slug):
     if not nombre:
         raise ErrorNegocio("Falta «nombre» en negocio.json.")
     corto = (datos.get("nombre_app") or nombre)[:30]
-    colores = paleta(datos.get("color") or COLOR_RAIZ)
+    color = (datos.get("color") or "").strip() or COLORES_PROVISIONALES[int(hashlib.sha1(slug.encode()).hexdigest(), 16) % len(COLORES_PROVISIONALES)]
+    colores = paleta(color)
 
     logos = [p for p in (origen / "logo.png", origen / "logo.jpg", origen / "logo.jpeg") if p.exists()]
-    logo = recortar(Image.open(logos[0])) if logos else None
+    provisional = not logos
+    logo = recortar(Image.open(logos[0])) if logos else logo_iniciales(nombre, colores["marca"])
 
     inventario, avisos = None, []
     for nombre_inv in ("inventario.xlsx", "inventario.csv"):
@@ -269,7 +293,7 @@ def generar(slug):
         shutil.rmtree(destino)
     (destino / "icons").mkdir(parents=True)
 
-    negocio = {"nombre": nombre, "logo": "logo-proforma.png" if logo else ""}
+    negocio = {"nombre": nombre, "logo": "logo-proforma.png"}
     for clave_json, clave_app in [("ruc", "ruc"), ("direccion", "direccion"), ("celular", "celular"),
                                   ("dueno", "dueno"), ("ayudante", "ayudante")]:
         if datos.get(clave_json):
@@ -311,25 +335,30 @@ def generar(slug):
     (destino / "index.html").write_text(html, encoding="utf-8")
 
     # Íconos y logo de la proforma
-    if logo:
+    if provisional:
+        # Sin logo todavía: ícono y proforma con las iniciales. Al poner logo.png se reemplazan.
+        logo.resize((512, 512), Image.LANCZOS).save(destino / "icons/icon-512.png", optimize=True)
+        logo.resize((192, 192), Image.LANCZOS).save(destino / "icons/icon-192.png", optimize=True)
+        maskable = Image.new("RGB", (512, 512), hex_rgb(colores["marca"]))
+        chico = logo_iniciales(nombre, colores["marca"], 360)
+        maskable.paste(chico, (76, 76), chico)
+        maskable.save(destino / "icons/maskable-512.png", optimize=True)
+        logo.resize((400, 400), Image.LANCZOS).save(destino / "logo-proforma.png", optimize=True)
+    else:
         icono(logo, 512, 0.80, True).save(destino / "icons/icon-512.png", optimize=True)
         icono(logo, 192, 0.80, True).save(destino / "icons/icon-192.png", optimize=True)
         icono(logo, 512, 0.60, False).convert("RGB").save(destino / "icons/maskable-512.png", optimize=True)
         pf = logo.copy()
         pf.thumbnail((800, 800), Image.LANCZOS)
         pf.save(destino / "logo-proforma.png", optimize=True)
-    else:
-        for f in ("icon-192.png", "icon-512.png", "maskable-512.png"):
-            shutil.copy(RAIZ / "icons" / f, destino / "icons" / f)
 
     manifest = json.loads((RAIZ / "manifest.webmanifest").read_text(encoding="utf-8"))
     manifest.update({"name": f"{nombre} · Pedidos", "short_name": corto[:12], "theme_color": colores["marca"],
                      "description": f"Pedidos por voz y proformas de {nombre}."})
     (destino / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    archivos = ["index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"]
-    if logo:
-        archivos.append("logo-proforma.png")
+    archivos = ["index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
+                "logo-proforma.png"]
     huella = hashlib.sha1()
     for a in archivos:
         huella.update((destino / a).read_bytes())
@@ -339,7 +368,7 @@ def generar(slug):
     sw = sw.replace("__CACHE__", f"ppv-{slug}-{huella.hexdigest()[:10]}").replace("__PREFIJO__", f"ppv-{slug}-")
     sw = sw.replace("__CORE__", json.dumps(["./"] + archivos + ["../../vendor/" + v for v in VENDOR]))
     (destino / "sw.js").write_text(sw, encoding="utf-8")
-    return inventario, avisos
+    return inventario, avisos, provisional
 
 
 def escape(t):
@@ -368,8 +397,9 @@ def main():
     errores = 0
     for s in pedidos or todos:
         try:
-            inv, avisos = generar(s)
-            print(f"✓ {s}: n/{s}/ " + (f"({len(inv)} productos)" if inv else "(inventario de muestra)"))
+            inv, avisos, provisional = generar(s)
+            print(f"✓ {s}: n/{s}/ " + (f"({len(inv)} productos)" if inv else "(inventario de muestra)")
+                  + (" · logo y color provisionales" if provisional else ""))
             for a in avisos:
                 print("   aviso:", a)
         except (ErrorNegocio, OSError, ValueError) as e:

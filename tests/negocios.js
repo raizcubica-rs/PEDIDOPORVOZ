@@ -53,6 +53,32 @@ const ready=pg=>pg.waitForFunction(()=>typeof parseOrder==="function"&&typeof in
   const pdf=await neg.evaluate(()=>{order=parseOrder(EJEMPLO);renderOrder();return typeof BRAND_RGB!=="undefined"&&BRAND_RGB.join(",")});
   ok(pdf==="31,95,168","Color del negocio en PDF e imágenes",pdf);
 
+  // 5. Negocio creado solo con su nombre: color e iniciales provisionales, y luego su logo sin perder datos
+  const SJ="comercial-san-jose",carpeta=path.join(ROOT,"negocios",SJ),json=path.join(carpeta,"negocio.json"),original=fs.readFileSync(json,"utf8");
+  const {execFileSync}=require("child_process");const gen=()=>execFileSync("python3",[path.join(ROOT,"herramientas","generar.py"),SJ]);
+  try{
+    let sj=await open("n/"+SJ+"/");
+    const p1=await sj.evaluate(()=>({name:$("#biz-name").textContent,logo:negocio.logo,marca:APP_CFG.marca,n:inv.length}));
+    ok(p1.name==="Comercial San José"&&p1.logo==="logo-proforma.png"&&/^#[0-9a-f]{6}$/.test(p1.marca)&&p1.n>18,"Negocio solo con nombre: color y logo provisionales",p1);
+    const img=await sj.evaluate(()=>fetch("logo-proforma.png").then(r=>r.ok));
+    ok(img,"Logo provisional con iniciales disponible",img);
+    await sj.evaluate(async()=>{clientes.push({id:"sj1",nombre:"Cliente de San José",cel:"",doc:""});negocio.celular="999111222";persist();await flushStore()});
+    // Llega el logo y el color reales, y se corrige el nombre
+    fs.writeFileSync(json,JSON.stringify({nombre:"Comercial San José E.I.R.L.",color:"#0f766e"}));
+    fs.copyFileSync(path.join(ROOT,"negocios",SLUG,"logo.png"),path.join(carpeta,"logo.png"));gen();
+    await sj.reload();await ready(sj);
+    const p2=await sj.evaluate(()=>({name:$("#biz-name").textContent,cel:negocio.celular,cli:clientes.some(c=>c.nombre==="Cliente de San José"),
+      head:getComputedStyle(document.querySelector("header.top")).backgroundColor}));
+    ok(p2.cli&&p2.cel==="999111222","Al poner su logo y color, el negocio conserva sus datos",p2);
+    ok(p2.name==="Comercial San José E.I.R.L."&&p2.head==="rgb(15, 118, 110)","El nombre y el color nuevos llegan al celular",p2);
+    // Lo que el dueño cambie desde ⚙ se respeta en la siguiente actualización
+    await sj.evaluate(async()=>{negocio.nombre="San José (editado por el dueño)";persist();await flushStore()});
+    fs.writeFileSync(json,JSON.stringify({nombre:"Comercial San José E.I.R.L.",color:"#7c3aed"}));gen();
+    await sj.reload();await ready(sj);
+    const p3=await sj.evaluate(()=>$("#biz-name").textContent);
+    ok(p3==="San José (editado por el dueño)","Lo que el dueño cambió no se pisa si ese dato no cambió en la configuración",p3);
+  }finally{fs.writeFileSync(json,original);try{fs.unlinkSync(path.join(carpeta,"logo.png"))}catch(_){}gen()}
+
   ok(!errs.length,"Sin errores de JavaScript",errs);
   await b.close();srv.close();
   console.log(fails?fails+" prueba(s) fallaron":"Todas las pruebas pasaron");process.exit(fails?1:0);
