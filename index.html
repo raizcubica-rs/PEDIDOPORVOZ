@@ -195,6 +195,7 @@ table.pt .n{text-align:right;white-space:nowrap}
 .item:last-child{border-bottom:none}
 .item .nm{font-weight:600;min-width:0}
 .item .sub{font-size:.8rem;color:var(--muted)}
+.item .sub.wide{grid-column:2/4}
 .item .pr{text-align:right;font-weight:700}
 .thumb{width:46px;height:46px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;overflow:hidden;grid-row:span 2}
 .thumb img{width:100%;height:100%;object-fit:cover}
@@ -211,6 +212,15 @@ table.pt .n{text-align:right;white-space:nowrap}
 .pill.nc{color:var(--muted);border:1px dashed var(--line)}
 .chip.new,.chip.marca{border-color:var(--brand);color:var(--brand)}
 .arranque{margin-bottom:6px}
+#btn-prov{margin-bottom:6px}#btn-prov-back{margin-bottom:6px}
+.prov-ed{display:flex;flex-direction:column;gap:6px}
+.prov-ed select{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);font:inherit}
+.prov-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;background:var(--surface)}
+.prov-row span{flex:1;min-width:0;display:flex;flex-direction:column}.prov-row small{color:var(--muted)}
+.prov-row input,.en-row input{width:76px!important;flex:none;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:9px 6px;background:var(--bg);color:var(--ink);font:inherit;box-sizing:border-box}
+.prov-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.repo{display:flex;flex-direction:column;gap:6px}
+.en-row input{width:62px!important}.en-head{color:var(--muted)}
 .arranque:has(>[hidden]){grid-template-columns:1fr}
 .inv-ord{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:.85rem;color:var(--muted);margin:6px 0}
 .inv-ord select{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600}
@@ -320,12 +330,23 @@ dl.ficha dd{margin:0;font-weight:600}
   <section class="view" id="v-inventario" hidden>
     <div class="row between"><h2>Inventario</h2><button class="btn small own" id="btn-newprod">+ Producto</button></div>
     <div class="grid2 arranque"><button class="btn small" id="btn-carga"></button><button class="btn small" id="btn-conteo"></button></div>
+    <button class="btn small block own" id="btn-prov">🚚 Proveedores, compras y reposición</button>
     <div class="grid2 own"><button class="btn small" id="btn-import">Importar Excel o PDF</button><button class="btn small" id="btn-inv-xlsx">Exportar a Excel</button></div>
     <input class="search" id="inv-q" type="search" placeholder="Buscar: bisagra, riel, 4x50…" aria-label="Buscar producto">
     <label class="inv-ord">Ordenar <select id="inv-ord" aria-label="Ordenar inventario"><option value="cat">Por categoría</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option></select></label>
     <div class="scroller" id="catbar" role="group" aria-label="Categorías"></div>
     <p class="hint" id="inv-count"></p>
     <div id="inv"></div>
+  </section>
+
+  <!-- PROVEEDORES (solo dueño) -->
+  <section class="view" id="v-proveedores" hidden>
+    <button class="btn ghost small" id="btn-prov-back">← Inventario</button>
+    <div class="row between"><h2>Proveedores</h2><button class="btn small" id="btn-newprov">+ Proveedor</button></div>
+    <div class="grid2"><button class="btn small" id="btn-reponer">Pedido para reponer</button><button class="btn small" id="btn-entrada">Registrar entrada</button></div>
+    <input class="search" id="prov-q" type="search" placeholder="Buscar proveedor o lo que vende" aria-label="Buscar proveedor">
+    <p class="hint" id="prov-count"></p>
+    <div class="list" id="provs"></div>
   </section>
 
   <!-- CLIENTES -->
@@ -388,7 +409,7 @@ dl.ficha dd{margin:0;font-weight:600}
 const APP_CFG=/*CFG*/{"slug":"","db":"pedido-por-voz","marca":"#b0195a"}/*/CFG*/;
 // Cada negocio guarda sus datos aparte: otra base en el celular y otras claves de respaldo.
 const LS=k=>(APP_CFG.slug?APP_CFG.slug+":":"")+k;
-const STORE_KEYS=["negocio","inv-over","inv-custom","fotos","ventas","cobros","clientes","pedidos","campanas","cajas","borrador"];
+const STORE_KEYS=["negocio","inv-over","inv-custom","fotos","ventas","cobros","clientes","pedidos","campanas","cajas","borrador","proveedores","compras"];
 let STORE={},DB=null,dirty=new Set(),flushing=null;
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(APP_CFG.db,1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function idbTx(mode,fn){return new Promise((res,rej)=>{const tx=DB.transaction("kv",mode);const st=tx.objectStore("kv");const out=fn(st);tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})}
@@ -530,6 +551,8 @@ let clientes=load("clientes",null);
 let pedidos=load("pedidos",null);
 let campanas=load("campanas",[]);
 let cajas=load("cajas",{});
+let proveedores=load("proveedores",[]);
+let compras=load("compras",[]);
 let inv=[];
 function buildInv(){
   // Reusa el índice de búsqueda de cada producto si su nombre no cambió (tras una venta solo cambia el stock)
@@ -701,7 +724,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 function datosRespaldo(){
   const n=Object.assign({},negocio);delete n.acceso;delete n.pin;
   n.vendedores=(negocio.vendedores||[]).map(v=>({id:v.id,nombre:v.nombre}));
-  return {app:"pedido-por-voz",v:3,f:new Date().toISOString(),negocio:n,overrides,custom,fotos,history,cobros,clientes,pedidos,campanas,cajas};
+  return {app:"pedido-por-voz",v:3,f:new Date().toISOString(),negocio:n,overrides,custom,fotos,history,cobros,clientes,pedidos,campanas,cajas,proveedores,compras};
 }
 function descargarRespaldo(){
   saveFile("respaldo-"+hoyISO(0)+".json",JSON.stringify(datosRespaldo()));
@@ -804,8 +827,8 @@ function datosReporte(dia){
   const pend=(pedidos||[]).filter(p=>p.estado==="pendiente");
   const caja=cajas[dia]&&cajas[dia].cierre?cajas[dia].cierre:null;
   const withT=ventas.filter(v=>v.secs!=null),secs=withT.length?withT.reduce((a,v)=>a+v.secs,0)/withT.length:null;
-  let mayorT=0,espDesc=0;ventas.forEach(v=>v.items.forEach(i=>{if(i.tipo==="por mayor")mayorT+=i.p*i.q;else if(i.tipo==="precio especial"&&i.lista>i.p)espDesc+=(i.lista-i.p)*i.q}));
-  return{dia,ej,ventas,total,totPrev,totSem,cob,porVend,top,rank30,low,pend,caja,secs,pares,ag30,mayorT,espDesc};
+  let mayorT=0,espDesc=0,gan=0,conK=0;ventas.forEach(v=>v.items.forEach(i=>{if(i.k>0){gan+=(i.p-i.k)*i.q;conK+=i.p*i.q}if(i.tipo==="por mayor")mayorT+=i.p*i.q;else if(i.tipo==="precio especial"&&i.lista>i.p)espDesc+=(i.lista-i.p)*i.q}));
+  return{dia,ej,ventas,total,totPrev,totSem,cob,porVend,top,rank30,low,pend,caja,secs,pares,ag30,mayorT,espDesc,gan,conK,deuda:deudaTotal()};
 }
 
 function consejos(d){
@@ -845,8 +868,10 @@ function textoReporte(dia){
   if(cmp.length)L.push("📊 "+cmp.join(" · "));
   const cb=Object.entries(d.cob).filter(x=>x[1]>0);
   if(cb.length)L.push("💵 Cobrado: "+cb.map(([m,v])=>m+" "+money(v)).join(" · "));
+  if(d.conK>0)L.push("📈 Ganancia estimada: "+money(d.gan)+" (margen "+Math.round(d.gan/d.conK*100)+"%)"+(d.conK<d.total-0.01?" · sin precio de compra en el "+Math.round((1-d.conK/d.total)*100)+"% de lo vendido":""));
   if(d.mayorT>0)L.push("📦 Por mayor: "+money(d.mayorT)+" ("+Math.round(d.mayorT/d.total*100)+"% de lo vendido)");
   if(d.espDesc>0)L.push("✏️ Descuentos por precio especial: "+money(d.espDesc));
+  if(d.deuda>0)L.push("🚚 Por pagar a proveedores: "+money(d.deuda));
   const pv=Object.entries(d.porVend);
   if(pv.length>1)L.push("👤 Por vendedor: "+pv.sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+" "+money(v)).join(" · "));
   if(d.caja)L.push("🧾 Caja: "+(Math.abs(d.caja.dif)<0.05?"cuadró":(d.caja.dif<0?"faltaron ":"sobraron ")+money(Math.abs(d.caja.dif))));
@@ -929,7 +954,7 @@ function reporteSheet(dia,auto){
 /* ===== Borrar datos =====
    "Reiniciar demo" solo aparece mientras no hay nada real (ventas, clientes, productos propios o cambios de stock).
    Con datos reales se cambia por "Borrar todos los datos": pide el PIN del dueño, escribir BORRAR y ofrece antes el respaldo. */
-function modoDemo(){return !history.length&&!(clientes||[]).some(c=>!c.ejemplo)&&!(pedidos||[]).some(p=>!p.ejemplo)&&!custom.length&&!Object.keys(overrides).length}
+function modoDemo(){return !history.length&&!(clientes||[]).some(c=>!c.ejemplo)&&!(pedidos||[]).some(p=>!p.ejemplo)&&!custom.length&&!Object.keys(overrides).length&&!proveedores.length&&!compras.length}
 function borrarTodoSheet(){
   openSheet(sh=>{
     const pin=pinCampo("bt-pin","PIN del dueño"),txt=el("input",{id:"bt-txt",autocomplete:"off",autocapitalize:"characters",placeholder:"BORRAR"}),err=el("p",{class:"flag",role:"alert",hidden:true});
@@ -940,7 +965,7 @@ function borrarTodoSheet(){
     const check=()=>{go.disabled=!(txt.value.trim().toUpperCase()==="BORRAR"&&pin.value.length>=4)};
     txt.addEventListener("input",check);pin.addEventListener("input",check);
     put(sh,el("h3",null,"Borrar todos los datos"),
-      el("p",{class:"hint"},"Se borran de este celular "+history.length+" ventas, "+(clientes||[]).filter(c=>!c.ejemplo).length+" clientes, el inventario con sus cambios, los pedidos, la caja, los vendedores y tu PIN. No se puede deshacer."),
+      el("p",{class:"hint"},"Se borran de este celular "+history.length+" ventas, "+(clientes||[]).filter(c=>!c.ejemplo).length+" clientes, el inventario con sus cambios, los pedidos, la caja, los proveedores y sus compras, los vendedores y tu PIN. No se puede deshacer."),
       el("p",{class:"hint"},negocio.ultimoRespaldo?"Tu último respaldo es del "+fechaCorta(dayKey(negocio.ultimoRespaldo))+". Descarga uno nuevo antes de borrar.":"Aún no descargaste ningún respaldo. Descárgalo antes de borrar."),
       el("button",{class:"btn primary block",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo primero"),
       el("label",{class:"field"},"PIN del dueño",pin),el("label",{class:"field"},"Escribe BORRAR para confirmar",txt),err,go,
@@ -1169,6 +1194,196 @@ function duplicarSheet(p){
       el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
     sh.querySelectorAll("input").forEach(x=>x.dataset.nofocus="1");
   });
+}
+
+/* ===== Proveedores (solo el dueño) =====
+   1. Lista de proveedores con llamar y WhatsApp.
+   2. Cada producto puede tener uno o varios proveedores con su precio de compra (p.prov=[{id,k}]; el primero es el principal).
+      Con eso se calcula el margen por producto y la ganancia en el reporte.
+   3. Pedido para reponer: lo que está en stock bajo, agrupado por proveedor, listo para WhatsApp.
+   4. Entradas de mercadería: suben el stock, guardan el precio de compra y llevan la deuda con cada proveedor. */
+const provById=id=>proveedores.find(x=>x.id===id);
+function costoDe(p){if(!p)return null;const l=(p.prov||[]).find(x=>x.k>0);if(l)return l.k;const k=parseFloat((p.ficha||{}).costo);return k>0?k:null}
+function provPrincipal(p){const l=(p.prov||[])[0];return l?provById(l.id):null}
+function margen(p){const k=costoDe(p);return k&&p.p>0?Math.round((p.p-k)/p.p*100):null}
+function provProductos(pv){return inv.filter(p=>(p.prov||[]).some(x=>x.id===pv.id))}
+function provDeuda(pv){const c=compras.filter(x=>x.provId===pv.id&&x.estado==="recibido").reduce((a,x)=>a+(x.total-(x.pagado||0)),0);
+  return Math.max(0,Math.round((c-(pv.pagos||[]).reduce((a,x)=>a+x.monto,0))*100)/100)}
+function deudaTotal(){return proveedores.reduce((a,pv)=>a+provDeuda(pv),0)}
+// Guarda los proveedores de un producto y deja la ficha (proveedor y precio de compra) en sincronía con el principal
+function setProv(code,links){const pv=links[0]&&provById(links[0].id),p=byCode(code);
+  const ficha=Object.assign({},p.ficha);if(pv){ficha.proveedor=pv.nombre;if(links[0].k>0)ficha.costo=String(links[0].k)}
+  setProd(code,{prov:links,ficha})}
+
+function renderProv(){
+  if(!isOwner()){show("inventario");return}
+  const q=norm($("#prov-q").value.trim());
+  const list=proveedores.filter(pv=>!q||norm(pv.nombre+" "+(pv.vende||"")+" "+(pv.contacto||"")).includes(q)).sort((a,b)=>provDeuda(b)-provDeuda(a)||a.nombre.localeCompare(b.nombre));
+  const dt=deudaTotal();
+  $("#prov-count").textContent=list.length+" proveedor"+(list.length!==1?"es":"")+(dt>0?" · debes "+money(dt)+" en total":"");
+  const box=$("#provs");box.textContent="";
+  if(!proveedores.length)box.append(el("div",{class:"item"},el("span"),el("span",{class:"sub"},"Aún no hay proveedores. Agrega a quienes te venden para pedirles por WhatsApp, saber cuánto ganas por producto y llevar lo que les debes.")));
+  list.forEach(pv=>{const d=provDeuda(pv),n=provProductos(pv).length,ult=compras.filter(x=>x.provId===pv.id&&x.estado==="recibido").slice(-1)[0];
+    box.append(el("button",{class:"item",onclick:()=>provSheet(pv)},
+      el("div",{class:"avatar"},(pv.nombre||"?").trim().charAt(0).toUpperCase()),
+      el("span",{class:"nm"},pv.nombre),el("span",{class:"pr"},d>0?el("span",{class:"pill low"},"Debes "+money(d)):""),
+      el("span",{class:"sub wide"},[pv.vende,pv.dias?"Entrega: "+pv.dias:"",n+" producto"+(n!==1?"s":""),ult?"última compra "+cuando(ult.f):""].filter(Boolean).join(" · "))))});
+}
+function provForm(pv){
+  const isNew=!pv;pv=pv||{nombre:"",contacto:"",cel:"",ruc:"",vende:"",dias:"",notas:""};
+  openSheet(sh=>{
+    const f={};[["nombre","Nombre o empresa","Ej. Distribuidora Lima Herrajes"],["contacto","Persona de contacto","Ej. Sr. Julio"],["cel","Celular / WhatsApp","Ej. 987654321"],["ruc","RUC (opcional)",""],["vende","Qué te vende","Ej. bisagras, correderas, Hettich"],["dias","Días de visita o entrega","Ej. martes y viernes"],["notas","Notas","Ej. pedido mínimo S/ 300, crédito 15 días"]]
+      .forEach(([k,lab,ph])=>{f[k]=el("input",{id:"pv-"+k,value:pv[k]||"",placeholder:ph,inputmode:k==="cel"?"tel":k==="ruc"?"numeric":null});f[k]._lab=lab});
+    put(sh,el("h3",null,isNew?"Nuevo proveedor":"Editar proveedor"),...Object.keys(f).map(k=>el("label",{class:"field"},f[k]._lab,f[k])),
+      el("button",{class:"btn primary block",onclick:()=>{
+        if(!f.nombre.value.trim()){toast("Escribe el nombre del proveedor");return}
+        const data={};Object.keys(f).forEach(k=>data[k]=f[k].value.trim());
+        if(isNew){pv=Object.assign({id:"pv"+uid(),creado:new Date().toISOString(),pagos:[]},data);proveedores.push(pv)}else Object.assign(pv,data);
+        persist();closeSheet();renderProv();toast("Proveedor guardado")}},"Guardar"),
+      !isNew?el("button",{class:"btn ghost block danger-txt",onclick:e=>{const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Toca otra vez para eliminar";return}
+        proveedores=proveedores.filter(x=>x!==pv);inv.filter(p=>(p.prov||[]).some(x=>x.id===pv.id)).forEach(p=>setProv(p.c,p.prov.filter(x=>x.id!==pv.id)));
+        persist();buildInv();closeSheet();renderProv();toast("Proveedor eliminado")}},"Eliminar proveedor"):null,
+      el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
+    sh.querySelectorAll("input").forEach(x=>x.dataset.nofocus="1");
+  });
+}
+function provSheet(pv){
+  openSheet(sh=>{
+    const d=provDeuda(pv),prods=provProductos(pv),cs=compras.filter(x=>x.provId===pv.id).slice(-8).reverse();
+    const dl=el("dl",{class:"ficha"});const add=(k,v)=>{if(v)dl.append(el("dt",null,k),el("dd",null,v))};
+    add("Contacto",pv.contacto);add("Celular",pv.cel);add("RUC",pv.ruc);add("Qué vende",pv.vende);add("Visita o entrega",pv.dias);add("Notas",pv.notas);
+    const contacto=pv.cel?el("div",{class:"grid2"},el("a",{class:"btn",href:"tel:"+pv.cel.replace(/[^\d+]/g,"")},"📞 Llamar"),
+      el("a",{class:"btn wa",href:waLink(pv.cel,"Hola "+(pv.contacto||pv.nombre).split(" ")[0]+", te saluda "+negocio.nombre+"."),target:"_blank",rel:"noopener"},"WhatsApp")):null;
+    const pl=el("div",{class:"pick"});
+    prods.slice(0,30).forEach(p=>{const l=p.prov.find(x=>x.id===pv.id),m=l.k>0&&p.p>0?Math.round((p.p-l.k)/p.p*100):null;
+      pl.append(el("button",{onclick:()=>{closeSheet();editProduct(p)}},el("span",null,nombreP(p)),el("strong",{class:m!=null&&m<0?"danger-txt":null},(l.k>0?"compra "+money(l.k):"sin costo")+(m!=null?" · "+m+"%"+(m<0?" ⚠️":""):""))))});
+    const hl=el("div",{class:"pick"});
+    cs.forEach(c=>hl.append(el("div",{class:"prov-h"},el("span",null,fechaCorta(c.f)+" · "+(c.estado==="pedido"?"pedido enviado":c.items.length+" producto"+(c.items.length!==1?"s":""))),
+      c.estado==="pedido"?el("button",{class:"btn small",onclick:()=>entradaSheet(pv.id,c)},"Llegó: registrar"):el("strong",null,money(c.total)+(c.total-(c.pagado||0)>0.004?" · a crédito":"")))));
+    put(sh,el("h3",null,pv.nombre),dl,contacto,
+      d>0?el("div",{class:"money-row"},el("span",null,"Le debes"),el("b",null,money(d))):null,
+      d>0?el("button",{class:"btn block",onclick:()=>pagoProvSheet(pv)},"Registrar pago"):null,
+      el("div",{class:"grid2"},el("button",{class:"btn primary",onclick:()=>reponerSheet(pv.id)},"Pedido para reponer"),el("button",{class:"btn",onclick:()=>entradaSheet(pv.id)},"Registrar entrada")),
+      el("div",{class:"eyebrow"},"Productos que te vende ("+prods.length+")"),
+      prods.length?pl:el("p",{class:"hint"},"Asigna este proveedor en la ficha de cada producto (Editar), o registra una entrada y se asigna solo."),
+      cs.length?el("div",{class:"eyebrow"},"Compras y pedidos"):null,cs.length?hl:null,
+      el("button",{class:"btn block",onclick:()=>provForm(pv)},"Editar datos"),
+      el("button",{class:"btn ghost block",onclick:closeSheet},"Cerrar"));
+  });
+}
+function pagoProvSheet(pv){
+  openSheet(sh=>{
+    const d=provDeuda(pv),i=el("input",{id:"pp-monto",type:"number",step:"0.10",inputmode:"decimal",value:d}),m=el("select",{id:"pp-met"},...["Efectivo","Transferencia","Yape","Plin"].map(x=>el("option",null,x)));
+    put(sh,el("h3",null,"Pago a "+pv.nombre),el("p",{class:"hint"},"Le debes "+money(d)+"."),el("div",{class:"grid2"},el("label",{class:"field"},"Monto (S/)",i),el("label",{class:"field"},"Forma de pago",m)),
+      el("button",{class:"btn primary block",onclick:()=>{const v=Math.round(parseFloat(i.value)*100)/100;if(!(v>0)){toast("Escribe el monto");return}
+        pv.pagos=(pv.pagos||[]).concat([{f:new Date().toISOString(),monto:Math.min(v,d),metodo:m.value}]);persist();closeSheet();renderProv();provSheet(pv);toast("Pago registrado")}},"Registrar pago"),
+      el("button",{class:"btn block",onclick:()=>provSheet(pv)},"Volver"));
+  });
+}
+
+// Editor de proveedores dentro de la ficha del producto
+function provEditor(p){
+  let links=(p.prov||[]).map(x=>Object.assign({},x));
+  const box=el("div",{class:"prov-ed"});
+  const draw=()=>{box.textContent="";
+    put(box,el("div",{class:"eyebrow",style:"margin-top:6px"},"Proveedores y precio de compra"));
+    if(!proveedores.length){box.append(el("p",{class:"hint"},"Agrega tus proveedores en Inventario → Proveedores para registrar a quién le compras y a cuánto."));return}
+    links.forEach((l,i)=>{const pv=provById(l.id);if(!pv)return;
+      const k=el("input",{type:"number",step:"0.01",inputmode:"decimal",value:l.k>0?l.k:"",placeholder:"Compra S/","aria-label":"Precio de compra a "+pv.nombre,id:"pe-k-"+i});
+      k.addEventListener("input",()=>{l.k=parseFloat(k.value)||null});
+      box.append(el("div",{class:"prov-row"},el("span",null,el("b",null,pv.nombre),el("small",null,i===0?"principal":"")),k,el("button",{class:"btn small ghost",onclick:()=>{links.splice(i,1);draw()}},"Quitar")))});
+    const libres=proveedores.filter(pv=>!links.some(l=>l.id===pv.id));
+    if(libres.length){const s=el("select",{id:"pe-add"},el("option",{value:""},"+ Agregar proveedor…"),...libres.map(pv=>el("option",{value:pv.id},pv.nombre)));
+      s.addEventListener("change",()=>{if(s.value){links.push({id:s.value,k:null});draw()}});box.append(s)}
+    if(links.length)box.append(el("p",{class:"hint"},"El primero es el principal: su precio de compra se usa para tu margen y el pedido para reponer va a él."));
+  };
+  draw();
+  return{node:box,get:()=>links.filter(l=>provById(l.id))};
+}
+
+// 3. Pedido para reponer, agrupado por proveedor
+function sugerido(p){const lim=lowLimit(p);return Math.max(1,Math.ceil(lim*2-(+p.s||0)))}
+function reponerSheet(soloProv){
+  const low=inv.filter(p=>p.u!=="m2"&&!sinContar(p)&&p.s<=lowLimit(p));
+  const grupos=new Map();low.forEach(p=>{const pv=provPrincipal(p),k=pv?pv.id:"";if(soloProv&&k!==soloProv)return;if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(p)});
+  openSheet(sh=>{
+    put(sh,el("h3",null,"Pedido para reponer"),el("p",{class:"hint"},"Productos con stock bajo, agrupados por su proveedor principal. Ajusta las cantidades (0 = no pedir) y envía por WhatsApp."));
+    if(!grupos.size)sh.append(el("p",{class:"hint"},soloProv?"Nada de este proveedor está en stock bajo.":"No hay productos en stock bajo."));
+    [...grupos.entries()].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)).forEach(([id,ps])=>{
+      const pv=id?provById(id):null,cant={};
+      const g=el("div",{class:"panel repo"});
+      put(g,el("div",{class:"row between"},el("b",null,pv?pv.nombre:"Sin proveedor asignado"),el("small",{class:"hint"},ps.length+" producto"+(ps.length!==1?"s":""))));
+      ps.forEach(p=>{cant[p.c]=sugerido(p);const i=el("input",{type:"number",min:"0",inputmode:"numeric",value:cant[p.c],id:"rp-"+p.c,"aria-label":"Pedir "+p.n});
+        i.addEventListener("input",()=>{cant[p.c]=Math.max(0,parseFloat(i.value)||0)});
+        g.append(el("label",{class:"conteo-row"},el("span",null,el("b",null,nombreP(p)),el("small",null,"Quedan "+p.s+" "+p.u+" · avisa bajo "+lowLimit(p))),i))});
+      const texto=()=>"Hola"+(pv?" "+(pv.contacto||pv.nombre).split(" ")[0]:"")+", te saluda "+negocio.nombre+". Quisiera pedir:\n"+ps.filter(p=>cant[p.c]>0).map(p=>"• "+fmtQ(cant[p.c])+" "+(UNIDADES[p.u]||p.u)+" · "+nombreP(p)).join("\n")+"\nGracias.";
+      if(pv&&pv.cel)g.append(el("button",{class:"btn wa block",onclick:()=>{const its=ps.filter(p=>cant[p.c]>0);if(!its.length){toast("No hay cantidades para pedir");return}
+        compras.push({id:"cp"+uid(),provId:pv.id,f:new Date().toISOString(),estado:"pedido",items:its.map(p=>({c:p.c,q:cant[p.c],k:((p.prov||[]).find(x=>x.id===pv.id)||{}).k||null})),total:0,pagado:0,por:quien()});persist();
+        window.open(waLink(pv.cel,texto()),"_blank");toast("Pedido guardado. Cuando llegue, regístralo en "+pv.nombre)}},"Enviar a "+pv.nombre+" por WhatsApp"));
+      else if(pv)g.append(el("p",{class:"hint"},"Este proveedor no tiene celular. Agrégalo para enviarle el pedido."));
+      else g.append(el("p",{class:"hint"},"Asígnales un proveedor en la ficha de cada producto para pedírselos con un toque."));
+      sh.append(g);
+    });
+    sh.append(el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
+    sh.querySelectorAll("input").forEach(x=>x.dataset.nofocus="1");
+  });
+}
+
+// 4. Entrada de mercadería
+let entrada=null;
+function entradaTexto(text){
+  const ls=parseOrder(text);let n=0,no=[];
+  ls.forEach(l=>{const p=l.status==="ok"&&byCode(l.code);if(!p){no.push(l.dicho||l.heard);return}
+    const ex=entrada.items.find(x=>x.c===p.c);if(ex){ex.q+=l.q;if(l.precio!=null)ex.k=l.precio}else entrada.items.push({c:p.c,q:l.q,k:l.precio!=null?l.precio:costoEntrada(p)});n++});
+  if(n)toast(n+" producto"+(n>1?"s":"")+" agregado"+(n>1?"s":""));
+  if(no.length)toast("No encontré: "+no.slice(0,2).join(", ")+". Créalo primero en Inventario o elígelo con Buscar.");
+  entradaSheet();
+}
+function costoEntrada(p){const l=(p.prov||[]).find(x=>x.id===entrada.provId);return l&&l.k>0?l.k:costoDe(p)}
+function entradaSheet(provId,pedido){
+  if(provId!==undefined)entrada={provId:provId||"",pedido:pedido||null,items:pedido?pedido.items.map(x=>Object.assign({},x)):[],pagado:null};
+  if(!entrada)entrada={provId:"",pedido:null,items:[],pagado:null};
+  entrada.items.forEach(it=>{if(!(it.k>0)){const p=byCode(it.c);it.k=p?costoEntrada(p):null}});
+  openSheet(sh=>{
+    const total=()=>Math.round(entrada.items.reduce((a,it)=>a+(it.k>0?it.k*it.q:0),0)*100)/100;
+    const sel=el("select",{id:"en-prov"},el("option",{value:""},"Sin proveedor"),...proveedores.map(pv=>el("option",{value:pv.id,selected:pv.id===entrada.provId},pv.nombre)));
+    sel.addEventListener("change",()=>{entrada.provId=sel.value;entradaSheet()});
+    const t=el("input",{id:"en-txt",placeholder:"24 bisagras rectas de 3 pulgadas a 3.20"});
+    const go=()=>{if(t.value.trim())entradaTexto(t.value)};t.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+    const rows=el("div",{class:"conteo-list"}),tot=el("b",{id:"en-total"});
+    const pag=el("input",{id:"en-pag",type:"number",step:"0.10",inputmode:"decimal"});
+    const upd=()=>{const T=total();tot.textContent=money(T);if(entrada.pagado==null)pag.placeholder=String(T);btn.disabled=!entrada.items.length};
+    pag.value=entrada.pagado!=null?entrada.pagado:"";pag.addEventListener("input",()=>{entrada.pagado=pag.value===""?null:Math.max(0,parseFloat(pag.value)||0)});
+    entrada.items.forEach((it,i)=>{const p=byCode(it.c);if(!p)return;
+      const q=el("input",{type:"number",min:"0",step:"any",inputmode:"decimal",value:it.q,id:"en-q-"+i,"aria-label":"Cantidad de "+p.n}),k=el("input",{type:"number",step:"0.01",inputmode:"decimal",value:it.k>0?it.k:"",placeholder:"Costo",id:"en-k-"+i,"aria-label":"Precio de compra de "+p.n});
+      q.addEventListener("input",()=>{it.q=parseFloat(q.value)||0;upd()});k.addEventListener("input",()=>{it.k=parseFloat(k.value)||null;upd()});
+      rows.append(el("div",{class:"conteo-row en-row"},el("span",null,el("b",null,nombreP(p)),el("small",null,sinContar(p)?"Stock sin contar":"Hay "+p.s+" "+p.u)),q,k,el("button",{class:"btn small ghost","aria-label":"Quitar",onclick:()=>{entrada.items.splice(i,1);entradaSheet()}},"✕")))});
+    const btn=el("button",{class:"btn primary block",id:"en-save",onclick:()=>{
+      const its=entrada.items.filter(it=>it.q>0&&byCode(it.c));if(!its.length){toast("Agrega al menos un producto");return}
+      const f=new Date().toISOString(),T=total(),pagado=entrada.pagado==null?T:Math.min(entrada.pagado,T);
+      its.forEach(it=>{const p=byCode(it.c);setProd(p.c,{s:sinContar(p)?it.q:Math.round(((+p.s||0)+it.q)*100)/100});
+        if(entrada.provId){const q=byCode(p.c),links=(q.prov||[]).map(x=>Object.assign({},x)),l=links.find(x=>x.id===entrada.provId);
+          if(l){if(it.k>0)l.k=it.k}else links.push({id:entrada.provId,k:it.k>0?it.k:null});setProv(p.c,links)}
+        else if(it.k>0&&!(byCode(p.c).prov||[]).length)setProd(p.c,{ficha:Object.assign({},byCode(p.c).ficha,{costo:String(it.k)})})});
+      const reg={id:"cp"+uid(),provId:entrada.provId,f,estado:"recibido",items:its.map(it=>({c:it.c,q:it.q,k:it.k>0?it.k:null})),total:T,pagado,por:quien()};
+      if(entrada.pedido){const i=compras.indexOf(entrada.pedido);if(i>=0)compras[i]=Object.assign(reg,{id:entrada.pedido.id,pedidoF:entrada.pedido.f});else compras.push(reg)}else compras.push(reg);
+      const pv=provById(entrada.provId);entrada=null;persist();buildInv();voiceTarget=null;closeSheet();renderInv();if(current==="proveedores")renderProv();
+      toast("Entrada registrada: "+its.length+" producto"+(its.length!==1?"s":"")+(T-pagado>0.004?". Quedas debiendo "+money(T-pagado)+(pv?" a "+pv.nombre:""):". Stock actualizado."))}},"Registrar entrada");
+    put(sh,el("h3",null,"Entrada de mercadería"),el("p",{class:"hint"},"Dicta o escribe lo que llegó: “24 bisagras rectas de 3 pulgadas a 3.20”. Suma al stock y guarda el precio de compra."),
+      el("label",{class:"field"},"Proveedor",sel),micBoton(entradaTexto),el("div",{class:"cg-in"},t,el("button",{class:"btn",onclick:go},"Agregar")),
+      el("button",{class:"btn small block",onclick:()=>pickEntrada()},"Buscar producto…"),
+      entrada.items.length?el("div",{class:"row between en-head"},el("small",null,"Producto"),el("small",null,"Cant. · Costo")):null,rows,
+      el("div",{class:"money-row"},el("span",null,"Total de la compra"),tot),
+      el("label",{class:"field"},"Pagado ahora (S/) — si dejas vacío, se paga todo",pag),btn,
+      el("button",{class:"btn block",onclick:()=>{entrada=null;closeSheet()}},"Cancelar"));
+    upd();sh.querySelectorAll("input").forEach(x=>x.dataset.nofocus="1");
+  });
+  voiceTarget=entradaTexto;
+}
+function pickEntrada(){
+  openSheet(sh=>{const q=el("input",{class:"search",type:"search",id:"en-pick",placeholder:"Buscar producto"}),list=el("div",{class:"pick"});
+    const draw=()=>{list.textContent="";searchInv(q.value).filter(p=>p.u!=="m2").slice(0,25).forEach(p=>list.append(el("button",{onclick:()=>{if(!entrada.items.some(x=>x.c===p.c))entrada.items.push({c:p.c,q:1,k:costoEntrada(p)});entradaSheet()}},el("span",null,nombreP(p)),el("strong",null,money(p.p)))))};
+    q.addEventListener("input",draw);draw();put(sh,el("h3",null,"Agregar a la entrada"),q,list,el("button",{class:"btn block",onclick:()=>entradaSheet()},"Volver"))});
 }
 
 /* ===== Resumen del vendedor: solo sus ventas de hoy ===== */
@@ -1616,7 +1831,7 @@ function registrarVenta(){
   const secs=orderStart?Math.round((Date.now()-orderStart)/1000):null;
   const c=upsertCliente(tot);
   const n=negocio.siguiente;
-  const venta={n,f:new Date().toISOString(),cli:c?c.nombre:"",cliId:c?c.id:null,t:tot,pagado,metodo,vendedor:quien(),vid:vendId,secs,items:vl.map(l=>{const t=priceTag(l),it={c:l.code,q:l.q,p:unitPrice(l),d:lineDesc(l)};if(t){it.lista=byCode(l.code).p;it.tipo=t}return it}),mayor:(mayor||cliMayorista())||undefined};
+  const venta={n,f:new Date().toISOString(),cli:c?c.nombre:"",cliId:c?c.id:null,t:tot,pagado,metodo,vendedor:quien(),vid:vendId,secs,items:vl.map(l=>{const t=priceTag(l),pr=byCode(l.code),it={c:l.code,q:l.q,p:unitPrice(l),d:lineDesc(l)};if(t){it.lista=pr.p;it.tipo=t}const k=costoDe(pr);if(k>0)it.k=pr.u==="m2"?Math.round(k*m2(l)*100)/100:k;return it}),mayor:(mayor||cliMayorista())||undefined};
   history.push(venta);
   cobros.push({f:venta.f,monto:pagado,metodo,ref:"N° "+pad(n)+(ent.on?" inicial":"")});
   if(ent.on&&pagado<tot)pedidos.push({id:uid(),n,f:venta.f,cliId:venta.cliId,cli:venta.cli||"Cliente de mostrador",cel:c?c.cel:cliente.cel,items:venta.items.map(i=>fmtQ(i.q)+" x "+i.d),total:tot,inicial:pagado,saldo:Math.round((tot-pagado)*100)/100,entrega:ent.fecha,estado:"pendiente"});
@@ -1628,7 +1843,7 @@ function registrarVenta(){
 function newOrder(){const pg=$("#pago");if(pg)pg.value="Efectivo";order=[];isDemo=false;mayor=false;orderStart=null;cliente={id:null,nombre:"",cel:"",doc:"",promo:false};ent.on=false;ent.touched=false;ent.fecha=hoyISO(2);ent.pct=50;renderOrder()}
 $("#btn-new").addEventListener("click",()=>{newOrder();show("pedido")});
 function persist(){
-  const ok=[save("negocio",negocio),save("inv-over",overrides),save("inv-custom",custom),save("ventas",history),save("cobros",cobros),save("clientes",clientes),save("pedidos",pedidos),save("campanas",campanas),save("cajas",cajas)].every(Boolean);
+  const ok=[save("negocio",negocio),save("inv-over",overrides),save("inv-custom",custom),save("ventas",history),save("cobros",cobros),save("clientes",clientes),save("pedidos",pedidos),save("campanas",campanas),save("cajas",cajas),save("proveedores",proveedores),save("compras",compras)].every(Boolean);
   if(!ok)toast("No se pudo guardar en este celular. Descarga un respaldo.");
 }
 
@@ -1679,6 +1894,12 @@ function invItem(p){
 }
 $("#inv-q").addEventListener("input",renderInv);
 $("#inv-ord").addEventListener("change",renderInv);
+$("#btn-prov").addEventListener("click",()=>asOwner(()=>show("proveedores")));
+$("#btn-prov-back").addEventListener("click",()=>show("inventario"));
+$("#btn-newprov").addEventListener("click",()=>asOwner(()=>provForm(null)));
+$("#btn-reponer").addEventListener("click",()=>asOwner(()=>reponerSheet()));
+$("#btn-entrada").addEventListener("click",()=>asOwner(()=>entradaSheet("")));
+$("#prov-q").addEventListener("input",renderProv);
 $("#mayor-on").addEventListener("change",e=>{const on=e.target.checked;e.target.checked=mayor;asOwner(()=>{mayor=on;if(isDemo)isDemo=false;renderOrder();if(current==="proforma")renderProforma();toast(mayor?"Precios por mayor activados":"Precios normales")})});
 $("#btn-carga").textContent="🎤 "+NOMBRES.carga;$("#btn-conteo").textContent="✓ "+NOMBRES.conteo;
 $("#btn-carga").addEventListener("click",()=>asOwner(cargaSheet));
@@ -1691,7 +1912,8 @@ function showProduct(p){
     add("Categoría",p.cat+" › "+(p.tipo||"General"));add("Se vende por",UNIDADES[p.u]||p.u);add("Precio",money(p.p)+(p.u==="m2"?" por m²":""));if(p.pm>0)add("Precio por mayor",money(p.pm)+(p.md>0?" desde "+fmtQ(p.md)+" "+(UNIDADES[p.u]||p.u):" (con venta por mayor o cliente mayorista)"));
     if(p.u!=="m2")add("Stock",sinContar(p)?"Sin contar (se cuenta con "+NOMBRES.conteo+")":p.s+" "+p.u+(p.s<=lowLimit(p)?" (bajo)":"")+(p.contado?" · contado "+cuando(p.contado)+(p.contadoPor?" por "+p.contadoPor:""):""));
     if(p.creado)add("Creado",cuando(p.creado.f)+" por "+p.creado.por);
-    FICHA_CAMPOS.forEach(([k,lab])=>{if(k==="costo"&&role!=="dueno")return;add(lab,k==="costo"&&p.ficha[k]?money(+p.ficha[k]):p.ficha[k])});
+    if(isOwner()){const pv=provPrincipal(p),m=margen(p);if(pv)add("Proveedor",pv.nombre+((p.prov||[]).length>1?" (+"+(p.prov.length-1)+" más)":""));if(m!=null)add("Margen",m+"% · "+(m<0?"pierdes "+money(costoDe(p)-p.p):"ganas "+money(p.p-costoDe(p)))+" por "+(UNIDADES[p.u]||p.u)+(m<0?" ⚠️ vendes debajo del costo":""))}
+    FICHA_CAMPOS.forEach(([k,lab])=>{if((k==="costo"||k==="proveedor")&&role!=="dueno")return;if(k==="proveedor"&&(p.prov||[]).length)return;add(lab,k==="costo"&&p.ficha[k]?money(+p.ficha[k]):p.ficha[k])});
     if(p.syn&&p.syn.length)add("Lo piden como",p.syn.join(", "));
     sh.append(img,el("h3",null,nombreP(p)),dl,
       el("button",{class:"btn primary block",onclick:()=>{addProductToOrder(p);closeSheet();toast("Agregado al pedido")}},"Agregar al pedido"),
@@ -1723,7 +1945,7 @@ function productForm(p,isNew){
       min:el("input",{id:"pf-min",type:"number",inputmode:"numeric",value:p.min!=null?p.min:lowLimit(Object.assign({u:"unid"},p))}),
       syn:el("input",{id:"pf-syn",value:(p.syn||[]).join(", "),placeholder:"Ej. bisagra de 4, recta grande"})};
     const fx={};FICHA_CAMPOS.forEach(([k,lab])=>{fx[k]=el("input",{id:"pf-"+k,value:(p.ficha||{})[k]||"",inputmode:k==="costo"?"decimal":null})});
-    const img=thumb(p.c?p:{cat:p.cat||"Otros"},"hero-img");
+    const img=thumb(p.c?p:{cat:p.cat||"Otros"},"hero-img"),pe=provEditor(p);
     sh.append(el("h3",null,isNew?"Nuevo producto":"Editar producto"));
     if(!isNew)sh.append(img,el("div",{class:"row"},el("button",{class:"btn small",onclick:()=>{photoTarget=p;photoDone=null;$("#file-photo").click()}},fotos[p.c]?"Cambiar foto":"Tomar foto"),fotos[p.c]?el("button",{class:"btn small ghost",onclick:()=>{delete fotos[p.c];save("fotos",fotos);renderInv();editProduct(byCode(p.c))}},"Quitar foto"):null,el("span",{class:"hint"},fotos[p.c]?"":"Sin foto se muestra el ícono de la categoría.")));
     sh.append(el("label",{class:"field"},"Nombre",f.n),el("div",{class:"grid2"},el("label",{class:"field"},"Categoría",f.cat),el("label",{class:"field"},"Tipo",f.tipo)),
@@ -1732,6 +1954,7 @@ function productForm(p,isNew){
       el("p",{class:"hint"},"Se aplica solo desde esa cantidad, o siempre con clientes mayoristas. Sin cantidad, solo con clientes mayoristas o al marcar “Venta por mayor”."),
       el("div",{class:"grid2"},el("label",{class:"field"},"Stock",f.s),el("label",{class:"field"},"Avisar cuando baje de",f.min)),
       el("label",{class:"field"},"Otros nombres que usan los clientes (separados por coma)",f.syn),
+      pe.node,
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Ficha técnica (opcional)"),
       ...FICHA_CAMPOS.map(([k,lab])=>el("label",{class:"field"},lab,fx[k])),
       el("button",{class:"btn primary block",onclick:()=>{
@@ -1739,7 +1962,8 @@ function productForm(p,isNew){
         if(npm>0&&npm>=np){toast("El precio por mayor debe ser menor que el normal");return}
         if(!f.n.value.trim()||!(np>=0)){toast("Escribe al menos el nombre y el precio");return}
         const ficha={};FICHA_CAMPOS.forEach(([k])=>{const v=fx[k].value.trim();if(v)ficha[k]=v});
-        const data={n:f.n.value.trim(),cat:f.cat.value,tipo:f.tipo.value.trim()||"General",u:f.u.value,p:np,s:f.s.value.trim()===""?null:(ns>=0?ns:0),min:nm>=0?nm:null,pm:npm>0?npm:null,md:npm>0&&nmd>0?nmd:null,syn:f.syn.value.split(",").map(s=>s.trim()).filter(Boolean),ficha};
+        const links=pe.get();if(links[0]){const pv=provById(links[0].id);ficha.proveedor=pv.nombre;if(links[0].k>0)ficha.costo=String(links[0].k)}
+        const data={prov:links,n:f.n.value.trim(),cat:f.cat.value,tipo:f.tipo.value.trim()||"General",u:f.u.value,p:np,s:f.s.value.trim()===""?null:(ns>=0?ns:0),min:nm>=0?nm:null,pm:npm>0?npm:null,md:npm>0&&nmd>0?nmd:null,syn:f.syn.value.split(",").map(s=>s.trim()).filter(Boolean),ficha};
         if(isNew){custom.push(Object.assign({c:"NEW-"+uid().slice(0,4).toUpperCase(),real:false},data))}
         else{if(data.s!==p.s)data.contado=new Date().toISOString();setProd(p.c,data)}
         persist();buildInv();closeSheet();renderInv();renderOrder();toast("Guardado")}},isNew?"Guardar producto":"Guardar cambios"),
@@ -2165,15 +2389,15 @@ function cobrarSaldo(p){
 
 /* ===== Navegación ===== */
 let current="pedido";
-const VIEWS=["pedido","proforma","inventario","clientes","resumen"];
+const VIEWS=["pedido","proforma","inventario","clientes","resumen","proveedores"];
 function show(v){
   current=v;VIEWS.forEach(x=>{$("#v-"+x).hidden=x!==v});
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v||(v==="proveedores"&&t.dataset.v==="inventario")?"page":"false"));
   $("#totalbar").hidden=v!=="pedido";
   refresh();window.scrollTo(0,0);
 }
 function refresh(){
-  if(current==="proforma")renderProforma();if(current==="inventario")renderInv();if(current==="clientes")renderClientes();if(current==="resumen")renderResumen();
+  if(current==="proforma")renderProforma();if(current==="inventario")renderInv();if(current==="clientes")renderClientes();if(current==="resumen")renderResumen();if(current==="proveedores")renderProv();
   renderPendientes();
 }
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>show(t.dataset.v)));
@@ -2235,7 +2459,7 @@ $("#file-backup").addEventListener("change",e=>{
     // La seguridad de este celular se mantiene: el respaldo no trae PIN (los de versiones viejas sí; se cifran si aquí no hay PIN).
     negocio.acceso=antes.acceso&&antes.acceso.pin?antes.acceso:{};
     if(Array.isArray(negocio.vendedores))negocio.vendedores=negocio.vendedores.slice(0,MAX_VEND).map(v=>{const o=antes.vend.find(x=>x.id===v.id);return{id:v.id||uid(),nombre:v.nombre,pin:o?o.pin:null}});else negocio.vendedores=antes.vend;
-    migrarAcceso(false);overrides=d.overrides||{};custom=d.custom||[];fotos=d.fotos||{};history=d.history||[];cobros=d.cobros||[];clientes=d.clientes||[];pedidos=d.pedidos||[];campanas=d.campanas||[];cajas=d.cajas||{};
+    migrarAcceso(false);overrides=d.overrides||{};custom=d.custom||[];fotos=d.fotos||{};history=d.history||[];cobros=d.cobros||[];clientes=d.clientes||[];pedidos=d.pedidos||[];campanas=d.campanas||[];cajas=d.cajas||{};proveedores=d.proveedores||[];compras=d.compras||[];
     persist();save("fotos",fotos);buildInv();loadLogo();renderBiz();closeSheet();refresh();toast("Respaldo restaurado")}catch(err){toast("Ese archivo no es un respaldo de esta app")}};r.readAsText(f);
 });
 
