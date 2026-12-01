@@ -207,7 +207,7 @@ table.pt .n{text-align:right;white-space:nowrap}
 .pill.fav{background:var(--ok-soft);color:var(--ok)}
 .pill.ex{background:var(--warn-bg);color:var(--warn-ink)}
 .pill.nc{color:var(--muted);border:1px dashed var(--line)}
-.chip.new{border-color:var(--brand);color:var(--brand)}
+.chip.new,.chip.marca{border-color:var(--brand);color:var(--brand)}
 .arranque{margin-bottom:6px}
 .carga-list,.conteo-list{display:flex;flex-direction:column;gap:6px}
 .carga-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r);padding:8px;background:var(--surface)}
@@ -528,8 +528,8 @@ function buildInv(){
   // Reusa el índice de búsqueda de cada producto si su nombre no cambió (tras una venta solo cambia el stock)
   const prev=new Map(inv.map(p=>[p.c,p]));
   inv=BASE.concat(custom).map(p=>{const o=overrides[p.c]||{};const q=Object.assign({},p,o);q.ficha=Object.assign({},p.ficha||{},o.ficha||{});return q});
-  inv.forEach(q=>{const k=q.n+"|"+(q.syn||[]).join("|")+"|"+q.cat+"|"+(q.tipo||""),o=prev.get(q.c);
-    if(o&&o._k===k){q._name=o._name;q._nums=o._nums;q._syn=o._syn;q._synPh=o._synPh;q._cat=o._cat;q._tipo=o._tipo}else indexProduct(q);q._k=k});
+  inv.forEach(q=>{const k=q.n+"|"+(q.syn||[]).join("|")+"|"+q.cat+"|"+(q.tipo||"")+"|"+(q.ficha.marca||""),o=prev.get(q.c);
+    if(o&&o._k===k){q._name=o._name;q._nums=o._nums;q._syn=o._syn;q._synPh=o._synPh;q._cat=o._cat;q._tipo=o._tipo;q._marca=o._marca}else indexProduct(q);q._k=k});
 }
 let order=[]; let isDemo=false; let orderStart=null;
 let cliente={id:null,nombre:"",cel:"",doc:"",promo:false};
@@ -783,7 +783,7 @@ function datosReporte(dia){
   const cob={};src.cobros.filter(c=>dayKey(c.f)===dia).forEach(c=>{cob[c.metodo]=(cob[c.metodo]||0)+c.monto});
   const porVend={};ventas.forEach(v=>{const k=v.vendedor||"Sin nombre";porVend[k]=(porVend[k]||0)+v.t});
   const ag={};ventas.forEach(v=>v.items.forEach(i=>{const a=ag[i.c]||(ag[i.c]={q:0,s:0});a.q+=i.q;a.s+=i.p*i.q}));
-  const top=Object.entries(ag).sort((a,b)=>b[1].s-a[1].s).slice(0,3).map(([c,x])=>({c,n:(byCode(c)||{n:c}).n,q:x.q,s:x.s}));
+  const top=Object.entries(ag).sort((a,b)=>b[1].s-a[1].s).slice(0,3).map(([c,x])=>({c,n:byCode(c)?nombreP(byCode(c)):c,q:x.q,s:x.s}));
   // Lo que más se vende en 30 días, para saber qué stock bajo es urgente
   const desde30=diaISO(dia,-29),ag30={},pares={};
   src.ventas.filter(v=>{const k=dayKey(v.f);return k>=desde30&&k<=dia}).forEach(v=>{
@@ -815,7 +815,7 @@ function consejos(d){
   const quieto=inv.filter(p=>p.u!=="m2"&&!sinContar(p)&&p.s>lowLimit(p)*3&&!d.ag30[p.c]&&!d.ej).sort((a,b)=>b.s*b.p-a.s*a.p)[0];
   if(quieto)add(4,quieto.n+" no se vendió en 30 días y tienes "+quieto.s+" "+quieto.u+". Ponlo en oferta o a la vista en el mostrador.");
   if(d.secs!=null&&d.secs>180)add(4,"Cada pedido tomó "+Math.round(d.secs/60)+" min en promedio. Dicta el pedido completo de una vez para atender más rápido.");
-  const nuevos=d.ej?[]:inv.filter(p=>p.creado&&dayKey(p.creado.f)===d.dia);
+  const nuevos=d.ej?[]:inv.filter(p=>p.creado&&!p.deC&&dayKey(p.creado.f)===d.dia);
   if(nuevos.length)add(6,(nuevos.length===1?"Se creó 1 producto nuevo al vender ("+nuevos[0].n+")":"Se crearon "+nuevos.length+" productos nuevos al vender")+". Revisa su precio y categoría en Inventario.");
   const pc=d.ej?null:categoriaPorContar();
   if(pc)add(3,"Tienes "+inv.filter(sinContar).length+" productos sin contar. Hoy cuenta "+pc.c+" ("+pc.sc+") con "+NOMBRES.conteo+": son unos minutos.");
@@ -836,7 +836,7 @@ function textoReporte(dia){
   if(pv.length>1)L.push("👤 Por vendedor: "+pv.sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+" "+money(v)).join(" · "));
   if(d.caja)L.push("🧾 Caja: "+(Math.abs(d.caja.dif)<0.05?"cuadró":(d.caja.dif<0?"faltaron ":"sobraron ")+money(Math.abs(d.caja.dif))));
   if(d.top.length){L.push("");L.push("🏆 *Lo más vendido*");d.top.forEach((t,i)=>L.push((i+1)+". "+t.n+" · "+r2m(t.q)+" · "+money(t.s)))}
-  if(d.low.length){L.push("");L.push("⚠️ *Stock bajo*");d.low.slice(0,5).forEach(p=>L.push("• "+p.n+": quedan "+p.s+" "+p.u));if(d.low.length>5)L.push("• y "+(d.low.length-5)+" más")}
+  if(d.low.length){L.push("");L.push("⚠️ *Stock bajo*");d.low.slice(0,5).forEach(p=>L.push("• "+nombreP(p)+": quedan "+p.s+" "+p.u));if(d.low.length>5)L.push("• y "+(d.low.length-5)+" más")}
   if(d.pend.length){const s=d.pend.reduce((a,p)=>a+(p.saldo||0),0);L.push("");L.push("📦 "+d.pend.length+" pedido"+(d.pend.length>1?"s":"")+" por entregar"+(s>0?" · saldo por cobrar "+money(s):""))}
   const cs=consejos(d);
   if(cs.length){L.push("");L.push("💡 *Consejos*");cs.forEach((c,i)=>L.push((i+1)+". "+c))}
@@ -1051,7 +1051,7 @@ function cargaSheet(){
     const list=el("div",{class:"carga-list"});
     cargaItems.slice(0,50).forEach(it=>{const p=byCode(it.code);if(!p)return;
       list.append(el("div",{class:"carga-row"},thumb(p),
-        el("span",{class:"cg-main"},el("b",null,p.n),el("small",null,(it.nuevo?"Nuevo":"Actualizado")+" · "+(sinContar(p)?"stock sin contar":p.s+" "+p.u)+" · "+(p.p?money(p.p):"falta precio"))),
+        el("span",{class:"cg-main"},el("b",null,nombreP(p)),el("small",null,(it.nuevo?"Nuevo":"Actualizado")+" · "+(sinContar(p)?"stock sin contar":p.s+" "+p.u)+" · "+(p.p?money(p.p):"falta precio"))),
         el("span",{class:"cg-act"},el("button",{class:"btn small",onclick:()=>{photoTarget=p;photoDone=cargaSheet;$("#file-photo").click()}},fotos[p.c]?"Foto ✓":"Foto"),
           el("button",{class:"btn small ghost",onclick:()=>{deshacerCarga(it);cargaSheet();toast("Quitado")}},"Quitar"))))});
     const nuevos=cargaItems.filter(x=>x.nuevo).length;
@@ -1095,7 +1095,7 @@ function conteoSheet(cat){
     lista.forEach(p=>{
       const i=el("input",{type:"number",inputmode:"decimal",min:"0",id:"ct-"+p.c,"aria-label":"Cantidad de "+p.n,value:conteoVals[p.c]!=null?conteoVals[p.c]:"",placeholder:sinContar(p)?"?":String(p.s)});
       i.addEventListener("input",()=>{if(i.value==="")delete conteoVals[p.c];else conteoVals[p.c]=parseFloat(i.value);i.parentNode.classList.toggle("done",i.value!=="");upd()});
-      rows.append(el("label",{class:"conteo-row"+(conteoVals[p.c]!=null?" done":"")},el("span",null,el("b",null,p.n),el("small",null,sinContar(p)?"Sin contar":"Antes: "+p.s+" "+p.u+(p.contado?" · contado "+cuando(p.contado):""))),i));
+      rows.append(el("label",{class:"conteo-row"+(conteoVals[p.c]!=null?" done":"")},el("span",null,el("b",null,nombreP(p)),el("small",null,sinContar(p)?"Sin contar":"Antes: "+p.s+" "+p.u+(p.contado?" · contado "+cuando(p.contado):""))),i));
     });
     const ult=(negocio.conteos||{})[conteoCat];
     const btn=el("button",{class:"btn primary block",id:"ct-save"});
@@ -1120,6 +1120,37 @@ function categoriaPorContar(){
   const cats=[...new Set(inv.filter(p=>p.u!=="m2").map(p=>p.cat))].map(c=>{const ps=inv.filter(p=>p.cat===c&&p.u!=="m2");
     return{c,sc:ps.filter(sinContar).length,ult:(negocio.conteos||{})[c]||null}}).filter(x=>x.sc>0);
   return cats.sort((a,b)=>b.sc-a.sc)[0]||null;
+}
+
+/* ===== Marcas: el mismo producto en varias marcas y precios ===== */
+// Variantes = mismo nombre, categoría y unidad (solo cambia la marca)
+function variantes(p){const k=norm(p.n)+"|"+p.cat+"|"+p.u;return inv.filter(x=>norm(x.n)+"|"+x.cat+"|"+x.u===k)}
+function duplicarSheet(p){
+  p=byCode(p.c);
+  openSheet(sh=>{
+    const sin=!p.ficha.marca;
+    const ma=el("input",{id:"dp-ma",placeholder:"Ej. Genérica, Stanley"}),mb=el("input",{id:"dp-mb",placeholder:"Ej. Hettich, Truper"});
+    const pr=el("input",{id:"dp-p",type:"number",step:"0.10",inputmode:"decimal",value:p.p}),st=el("input",{id:"dp-s",type:"number",inputmode:"numeric",placeholder:"Sin contar"});
+    const ya=variantes(p);
+    put(sh,el("h3",null,"Duplicar con otra marca"),
+      el("p",{class:"hint"},"Se crea una copia de “"+p.n+"” con la misma categoría, unidad y nombres. Al dictarlo, el pedido te dejará elegir la marca."),
+      ya.length>1?el("p",{class:"hint"},"Marcas que ya tienes: "+ya.map(v=>(v.ficha.marca||"sin marca")+" "+money(v.p)).join(" · ")):null,
+      sin?el("label",{class:"field"},"Marca del producto actual (opcional)",ma):null,
+      el("label",{class:"field"},"Marca nueva",mb),
+      el("div",{class:"grid2"},el("label",{class:"field"},"Precio (S/)",pr),el("label",{class:"field"},"Stock",st)),
+      el("button",{class:"btn primary block",onclick:()=>{
+        const m=mb.value.trim(),v=parseFloat(pr.value);
+        if(!m){toast("Escribe la marca nueva");return}
+        if(ya.some(x=>norm(x.ficha.marca||"")===norm(m))){toast("Ya existe "+p.n+" "+m);return}
+        if(!(v>=0)){toast("Escribe el precio");return}
+        if(sin&&ma.value.trim())setProd(p.c,{ficha:Object.assign({},p.ficha,{marca:capital(ma.value)})});
+        const ficha=Object.assign({},p.ficha,{marca:capital(m)});delete ficha.costo;
+        const n=crearProducto({n:p.n,cat:p.cat,tipo:p.tipo,u:p.u,min:p.min,p:v,s:st.value.trim()===""?null:Math.max(0,parseInt(st.value)||0),syn:(p.syn||[]).slice(),ficha,deC:p.c});
+        if(fotos[p.c]&&!fotos[n.c]){fotos[n.c]=fotos[p.c];save("fotos",fotos)}
+        persist();buildInv();closeSheet();renderInv();renderOrder();toast("Creado: "+nombreP(byCode(n.c))+" a "+money(v))}},"Crear copia"),
+      el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
+    sh.querySelectorAll("input").forEach(x=>x.dataset.nofocus="1");
+  });
 }
 
 /* ===== Resumen del vendedor: solo sus ventas de hoy ===== */
@@ -1180,12 +1211,12 @@ function indexProduct(p){
   p._name=new Set(t.words); p._nums=new Set(t.nums);
   p._syn=new Set(); p._synPh=[];
   (p.syn||[]).forEach(s=>{const st=tokens(numerize(norm(s)));st.words.forEach(w=>p._syn.add(w));st.nums.forEach(n=>p._nums.add(n));p._synPh.push(st)});
-  p._cat=new Set(tokens(p.cat).words);p._tipo=new Set(tokens(p.tipo||"").words);
+  p._cat=new Set(tokens(p.cat).words);p._tipo=new Set(tokens(p.tipo||"").words);p._marca=new Set(tokens(norm((p.ficha&&p.ficha.marca)||"")).words);
 }
 function score(p,q){
   let sc=0;
   q.words.forEach(w=>{
-    if(p._name.has(w))sc+=2;else if(p._syn.has(w))sc+=1.5;else if(p._cat.has(w)||p._tipo.has(w))sc+=1;
+    if(p._marca&&p._marca.has(w))sc+=2.5;else if(p._name.has(w))sc+=2;else if(p._syn.has(w))sc+=1.5;else if(p._cat.has(w)||p._tipo.has(w))sc+=1;
     else if(w.length>=4&&[...p._name,...p._syn].some(x=>x.length>=4&&(x.startsWith(w.slice(0,4)))))sc+=.8;
   });
   if(p.u!=="m2")q.nums.forEach(n=>{sc+=p._nums.has(n)?3:-4});
@@ -1278,7 +1309,9 @@ function needsCheck(l){const p=l.code&&byCode(l.code);return l.status!=="ok"||!p
 function m2(l){return l.med?Math.round(l.med.an*l.med.al*100)/100:0}
 function unitPrice(l){const p=byCode(l.code);return p.u==="m2"?p.p*m2(l):p.p}
 function lineTotal(l){const p=l.code&&byCode(l.code);if(!p||(p.u==="m2"&&!l.med))return 0;return unitPrice(l)*l.q}
-function lineDesc(l){const p=byCode(l.code);return p.u==="m2"&&l.med?p.n+" "+l.med.an.toFixed(2)+" × "+l.med.al.toFixed(2)+" m":p.n}
+// Nombre con marca, para distinguir el mismo producto en varias marcas
+function nombreP(p){const m=p&&p.ficha&&p.ficha.marca;return p?p.n+(m&&!norm(p.n).includes(norm(m))?" "+m:""):""}
+function lineDesc(l){const p=byCode(l.code);return p.u==="m2"&&l.med?nombreP(p)+" "+l.med.an.toFixed(2)+" × "+l.med.al.toFixed(2)+" m":nombreP(p)}
 function orderTotal(){return order.reduce((a,l)=>a+lineTotal(l),0)}
 function validLines(){return order.filter(l=>{const p=l.code&&byCode(l.code);return p&&(p.u!=="m2"||l.med)})}
 function hasM2(){return validLines().some(l=>byCode(l.code).u==="m2")}
@@ -1311,15 +1344,18 @@ function renderOrder(){
       meta=el("div",{class:"pmeta"},el("span",null,money(p.p)+" × "+fmtQ(l.q)+(p.u==="metro"?" m":"")),el("strong",null,money(p.p*l.q)));
       if(fx)meta=el("div",{style:"display:flex;flex-direction:column;gap:6px"},meta,el("div",{class:"flag"},"Stock: solo hay "+fmtQ(fx.hay)+" "+(u=>fx.hay===1?u:u+(/[aeiou]$/.test(u)?"s":"es"))(UNIDADES[p.u]||p.u)+". Faltan "+fmtQ(Math.round((fx.pide-fx.hay)*100)/100)+"."))}
     const main=el("div",{class:"line-main"},
-      el("button",{class:"pname",onclick:()=>openPicker(l)},el("u",null,p?p.n:"¿Qué producto es?")),meta,
+      el("button",{class:"pname",onclick:()=>openPicker(l)},el("u",null,p?(l.status!=="ok"&&variantes(p).length>1?p.n+" (elige la marca)":nombreP(p)):"¿Qué producto es?")),meta,
       l.heard?el("div",{class:"heard"},"Escuché: “"+l.heard+"”"):null);
     const card=el("div",{class:"line"+(needsCheck(l)?" check":"")},step,main);
     const x=el("div",{class:"line-x"});
     if(l.status!=="ok"){
-      x.append(el("span",{class:"flag"},p?"¿Es este producto?":"Elige el producto"));
+      const vars=p?variantes(p).filter(v=>l.cands.includes(v.c)||v.c===p.c):[];
       const chips=el("div",{class:"chips"});
+      if(vars.length>1){x.append(el("span",{class:"flag"},"¿Qué marca?"));
+        vars.forEach(v=>chips.append(el("button",{class:"chip marca",onclick:()=>{l.code=v.c;l.status="ok";renderOrder()}},(v.ficha.marca||"Sin marca")+" · "+money(v.p))))}
+      else{x.append(el("span",{class:"flag"},p?"¿Es este producto?":"Elige el producto"));
       if(p)chips.append(el("button",{class:"chip",onclick:()=>{l.status="ok";renderOrder()}},"Sí, es este"));
-      l.cands.filter(c=>c!==l.code).slice(0,2).forEach(c=>{const cp=byCode(c);if(cp)chips.append(el("button",{class:"chip",onclick:()=>{l.code=c;l.status="ok";renderOrder()}},cp.n))});
+      l.cands.filter(c=>c!==l.code).slice(0,2).forEach(c=>{const cp=byCode(c);if(cp)chips.append(el("button",{class:"chip",onclick:()=>{l.code=c;l.status="ok";renderOrder()}},nombreP(cp)))})}
       chips.append(el("button",{class:"chip",onclick:()=>openPicker(l)},"Buscar…"));
       if(!p||l.status==="unknown"||l.precio!=null){const nm=nombreOido(l);
         chips.append(el("button",{class:"chip new",onclick:()=>crearDesdeLinea(l,l.precio==null)},l.precio!=null?"+ Crear «"+nm+"» a "+money(l.precio):"+ Es nuevo: crearlo"));
@@ -1391,7 +1427,7 @@ function openPicker(line){
     const draw=()=>{list.textContent="";searchInv(q.value).slice(0,25).forEach((p,i)=>{
       list.append(el("button",{class:i===0&&q.value?"best":"",onclick:()=>{
         if(line){line.code=p.c;line.status="ok"}else addProductToOrder(p);
-        closeSheet();renderOrder()}},el("span",null,p.n),el("strong",null,money(p.p)+(p.u==="m2"?"/m²":""))))})};
+        closeSheet();renderOrder()}},el("span",null,nombreP(p)),el("strong",null,money(p.p)+(p.u==="m2"?"/m²":""))))})};
     q.addEventListener("input",draw);draw();
     sh.append(q,list,el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
   });
@@ -1588,7 +1624,7 @@ function renderInv(){
 function invItem(p){
   const nc=sinContar(p),low=p.u!=="m2"&&!nc&&p.s<=lowLimit(p);
   return el("button",{class:"item",onclick:()=>showProduct(p)},thumb(p),
-    el("span",{class:"nm"},p.n),el("span",{class:"pr"},money(p.p)+(p.u==="m2"?"/m²":"")),
+    el("span",{class:"nm"},nombreP(p)),el("span",{class:"pr"},money(p.p)+(p.u==="m2"?"/m²":"")),
     el("span",{class:"sub"},(p.tipo||p.cat)+" · "+p.c,p.real?" ":"",p.real?el("span",{class:"pill real"},"precio real"):null),
     el("span",{class:"pill "+(nc?"nc":low?"low":"okp")},p.u==="m2"?"a medida":nc?"Sin contar":(low?"Bajo: ":"")+p.s+" "+p.u));
 }
@@ -1606,9 +1642,10 @@ function showProduct(p){
     if(p.creado)add("Creado",cuando(p.creado.f)+" por "+p.creado.por);
     FICHA_CAMPOS.forEach(([k,lab])=>{if(k==="costo"&&role!=="dueno")return;add(lab,k==="costo"&&p.ficha[k]?money(+p.ficha[k]):p.ficha[k])});
     if(p.syn&&p.syn.length)add("Lo piden como",p.syn.join(", "));
-    sh.append(img,el("h3",null,p.n),dl,
+    sh.append(img,el("h3",null,nombreP(p)),dl,
       el("button",{class:"btn primary block",onclick:()=>{addProductToOrder(p);closeSheet();toast("Agregado al pedido")}},"Agregar al pedido"),
       el("button",{class:"btn block",onclick:()=>asOwner(()=>editProduct(p))},role==="dueno"?"Editar ficha, precio y foto":"Editar (solo dueño)"),
+      el("button",{class:"btn block own",onclick:()=>asOwner(()=>duplicarSheet(p))},"Duplicar con otra marca"),
       el("button",{class:"btn ghost block",onclick:closeSheet},"Cerrar"));
   });
 }
@@ -1807,7 +1844,7 @@ function renderResumen(){
   top.forEach(([c,v])=>{const p=byCode(c);tb.append(el("div",{class:"bar"},el("span",null,p?p.n:c),el("strong",null,money(v)),el("div",{class:"track"},el("div",{class:"fill",style:"width:"+Math.max(4,v/tm*100)+"%"}))))});
   const low=inv.filter(p=>p.u!=="m2"&&!sinContar(p)&&p.s<=lowLimit(p)).sort((a,b)=>a.s-b.s);const lb=$("#low");lb.textContent="";
   if(!low.length)lb.append(el("p",{class:"hint"},"Todo el inventario tiene stock suficiente."));
-  low.forEach(p=>lb.append(el("div",{class:"row between"},el("span",null,p.n),el("span",{class:"pill low"},p.s+" "+p.u))));
+  low.forEach(p=>lb.append(el("div",{class:"row between"},el("span",null,nombreP(p)),el("span",{class:"pill low"},p.s+" "+p.u))));
   const lt=$("#last");lt.textContent="";
   ventas.slice().reverse().slice(0,6).forEach(v=>lt.append(el("div",{class:"row between"},el("span",null,(v.n?"N° "+pad(v.n)+" · ":"")+(v.cli||"Cliente de mostrador")+" · "+(v.metodo||"")),el("strong",null,money(v.t)))));
 }

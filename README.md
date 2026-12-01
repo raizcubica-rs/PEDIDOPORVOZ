@@ -26,6 +26,8 @@ El negocio no necesita contar ni cargar su inventario antes de empezar:
 - **Inventario Express** (solo dueño): recorrido por la tienda dictando "40 tubos PVC de media a 3.50". Crea o actualiza productos en la categoría del pasillo.
 - **Conteo rápido:** se cuenta una categoría por vez, por voz o escribiendo. El reporte diario sugiere qué categoría contar.
 
+**Marcas:** desde la ficha de un producto, "Duplicar con otra marca" crea una copia con otra marca y precio. Si se dicta sin marca, el pedido pregunta cuál; si se dice la marca, la toma directo.
+
 Los nombres comerciales están en la constante `NOMBRES` de `index.html`.
 
-Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores) , `node tests/reporte.js` (reporte y aviso) `node tests/borrar.js` (borrar datos) y `node tests/carga.js` (arranque sin carga).
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores) , `node tests/reporte.js` (reporte y aviso) `node tests/borrar.js` (borrar datos) , `node tests/carga.js` (arranque sin carga) y `node tests/marcas.js` (marcas).
