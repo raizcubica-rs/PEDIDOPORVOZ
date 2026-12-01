@@ -21,7 +21,7 @@ La app sale con un color provisional y un logo con las iniciales (SJ). Cuando ll
    - `nombre`: como sale en la proforma.
    - `nombre_app`: nombre corto bajo el ícono del celular (máximo 12 letras se ven bien).
    - `color`: opcional, color principal del negocio, por ejemplo `#1f5fa8`. Si falta, se usa uno provisional. Si es muy claro (amarillo, celeste), la app lo oscurece un poco para que se lea.
-   - `ruc`, `direccion`, `celular`, `dueno`, `ayudante`, `siguiente_proforma`: opcionales; el dueño puede cambiarlos luego desde ⚙.
+   - `ruc`, `direccion`, `celular`, `dueno`, `siguiente_proforma`: opcionales; el dueño puede cambiarlos luego desde ⚙. Los vendedores (hasta 3) y los PIN los crea el dueño en la app, no aquí (`ayudante` ya no se usa).
    - `frase_ejemplo`: opcional, el pedido de ejemplo que se muestra en la demo. Si no la pones, se arma con los primeros productos.
 3. Opcional: pon el logo como `logo.png` (mejor con fondo transparente) o `logo.jpg`. Con él se hacen el ícono de la app y el logo de la proforma. Si falta, se usan las iniciales.
 4. Opcional: pon el inventario como `inventario.xlsx` (la plantilla de inventario llena) o `inventario.csv`. Si no hay, la app empieza con el inventario de muestra y el dueño lo importa después desde Inventario › Importar.

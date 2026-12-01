@@ -51,6 +51,30 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 header.top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
 .biz{flex:1;min-width:0}
 .biz b{display:block;font-family:var(--f-display);font-size:1.3rem;letter-spacing:.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+body.vend .own{display:none!important}
+body:not(.vend) .vend-only{display:none!important}
+body.gated{overflow:hidden}
+.gate{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;display:flex;justify-content:center;padding:calc(28px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.gate-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+.gate-top{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:8px 0}
+.gate-logo{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:18px;border:1px solid var(--line);padding:6px;box-sizing:border-box}
+.gate-biz{font-family:var(--f-display);font-size:1.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;color:var(--brand);text-wrap:balance}
+.gate-h{font-family:var(--f-display);font-size:1.5rem;margin:4px 0 0;text-align:center}
+.gate-list{display:flex;flex-direction:column;gap:10px}
+.gate-who,.vend-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;min-height:68px}
+.vend-row{min-height:56px;padding:8px 12px;margin-bottom:8px}
+.gate-who .av,.vend-row .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:1.15rem;flex:none}
+.vend-row .av{width:36px;height:36px;font-size:1rem}
+.gate-who.owner{border:2px solid var(--brand)}
+.gate-who.owner .av{background:var(--brand);color:var(--brand-ink)}
+.gate-who b,.vend-row b{display:block;font-size:1.05rem}
+.gate-who small,.vend-row small{display:block;color:var(--muted);font-size:.85rem}
+.field input.pin-in{font-size:1.7rem;letter-spacing:.4em;text-align:center;padding:12px}
+.field input.code-in{letter-spacing:.15em;text-transform:uppercase}
+.steps{display:flex;gap:6px;justify-content:center}
+.steps i{width:32px;height:5px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--brand)}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.9rem;font-weight:700;letter-spacing:.12em;text-align:center;background:var(--surface);border:2px dashed var(--brand);border-radius:var(--r);padding:16px;user-select:all;margin:4px 0}
 .who{background:transparent;border:none;color:inherit;padding:0;font-size:.82rem;opacity:.92;text-decoration:underline;text-underline-offset:3px}
 .icon-btn{background:transparent;border:1.5px solid currentColor;border-radius:10px;width:44px;height:44px;display:grid;place-items:center;color:inherit;flex:none}
 main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
@@ -272,7 +296,7 @@ dl.ficha dd{margin:0;font-weight:600}
   <!-- INVENTARIO -->
   <section class="view" id="v-inventario" hidden>
     <div class="row between"><h2>Inventario</h2><button class="btn small" id="btn-newprod">+ Producto</button></div>
-    <div class="grid2"><button class="btn small" id="btn-import">Importar Excel o PDF</button><button class="btn small" id="btn-inv-xlsx">Exportar a Excel</button></div>
+    <div class="grid2 own"><button class="btn small" id="btn-import">Importar Excel o PDF</button><button class="btn small" id="btn-inv-xlsx">Exportar a Excel</button></div>
     <input class="search" id="inv-q" type="search" placeholder="Buscar: bisagra, riel, 4x50…" aria-label="Buscar producto">
     <div class="scroller" id="catbar" role="group" aria-label="Categorías"></div>
     <p class="hint" id="inv-count"></p>
@@ -282,28 +306,29 @@ dl.ficha dd{margin:0;font-weight:600}
   <!-- CLIENTES -->
   <section class="view" id="v-clientes" hidden>
     <div class="row between"><h2>Clientes</h2><button class="btn small" id="btn-newcli">+ Cliente</button></div>
-    <button class="btn primary block" id="btn-camp">Enviar una promoción por WhatsApp</button>
-    <div class="grid2"><button class="btn small" id="btn-cli-xlsx">Exportar a Excel</button><button class="btn small" id="btn-cli-pdf">Exportar a PDF</button></div>
+    <button class="btn primary block own" id="btn-camp">Enviar una promoción por WhatsApp</button>
+    <div class="grid2 own"><button class="btn small" id="btn-cli-xlsx">Exportar a Excel</button><button class="btn small" id="btn-cli-pdf">Exportar a PDF</button></div>
     <input class="search" id="cli-q" type="search" placeholder="Buscar por nombre o celular" aria-label="Buscar cliente">
     <div class="scroller" id="segbar" role="group" aria-label="Grupos de clientes"></div>
     <p class="hint" id="cli-count"></p>
     <div class="list" id="clis"></div>
-    <div class="panel" id="camp-panel"><div class="eyebrow">Promociones enviadas</div><div id="camps"></div></div>
+    <div class="panel own" id="camp-panel"><div class="eyebrow">Promociones enviadas</div><div id="camps"></div></div>
   </section>
 
   <!-- RESUMEN -->
   <section class="view" id="v-resumen" hidden>
-    <div class="row between"><h2>Resumen</h2><span id="res-tag"></span></div>
-    <div class="panel" id="caja"></div>
-    <div class="scroller" id="perbar" role="group" aria-label="Periodo"></div>
-    <div class="kpis" id="kpis"></div>
-    <div class="panel"><div class="eyebrow">Ventas por día</div><div id="days" style="display:flex;flex-direction:column;gap:8px"></div></div>
-    <div class="panel"><div class="eyebrow">Cobros por forma de pago</div><div id="metodos" style="display:flex;flex-direction:column;gap:8px"></div></div>
-    <button class="btn block" id="btn-ventas-xlsx">Exportar ventas y caja a Excel</button>
+    <div class="row between"><h2>Resumen</h2><span id="res-tag" class="own"></span></div>
+    <div class="panel vend-only" id="mine"></div>
+    <div class="panel own" id="caja"></div>
+    <div class="scroller own" id="perbar" role="group" aria-label="Periodo"></div>
+    <div class="kpis own" id="kpis"></div>
+    <div class="panel own"><div class="eyebrow">Ventas por día</div><div id="days" style="display:flex;flex-direction:column;gap:8px"></div></div>
+    <div class="panel own"><div class="eyebrow">Cobros por forma de pago</div><div id="metodos" style="display:flex;flex-direction:column;gap:8px"></div></div>
+    <button class="btn block own" id="btn-ventas-xlsx">Exportar ventas y caja a Excel</button>
     <div class="panel"><div class="eyebrow">Pedidos por entregar</div><div id="pend" style="display:flex;flex-direction:column;gap:8px"></div></div>
-    <div class="panel"><div class="eyebrow">Lo que más se vende</div><div id="top"></div></div>
+    <div class="panel own"><div class="eyebrow">Lo que más se vende</div><div id="top"></div></div>
     <div class="panel"><div class="eyebrow">Stock bajo: reponer pronto</div><div id="low"></div></div>
-    <div class="panel"><div class="eyebrow">Últimas ventas</div><div id="last"></div></div>
+    <div class="panel own"><div class="eyebrow">Últimas ventas</div><div id="last"></div></div>
   </section>
 </main>
 
@@ -374,7 +399,7 @@ const NEGOCIO_DEFAULT = {
   siguiente: 1,
   dueno: "Dueño",
   ayudante: "Ayudante",
-  pin: "",
+  bloqueo: 5,
   logo: "logo-proforma.png",
   ...(APP_CFG.negocio||{})
 };
@@ -489,7 +514,7 @@ function buildInv(){
 }
 let order=[]; let isDemo=false; let orderStart=null;
 let cliente={id:null,nombre:"",cel:"",doc:"",promo:false};
-let role="dueno";
+let role="vendedor";
 
 /* ===== Utilidades ===== */
 const $=s=>document.querySelector(s);
@@ -503,6 +528,224 @@ function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ
 function hoyISO(off){const d=new Date();d.setDate(d.getDate()+(off||0));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fechaCorta(iso){const [y,m,d]=iso.slice(0,10).split("-");return d+"/"+m+"/"+y}
 function diasDesde(iso){return Math.floor((Date.now()-new Date(iso).getTime())/864e5)}
+
+/* ===== Acceso: dueño y vendedores =====
+   Al abrir la app se elige quién atiende. El dueño entra con PIN y ve todo; cada vendedor (máximo 3)
+   entra con su nombre (y su PIN si el dueño le puso uno) y no ve costos, reportes ni ajustes.
+   Los PIN y el código de recuperación se guardan cifrados (SHA-256 con sal) y no viajan en el respaldo.
+   Ojo: es un candado local del celular; frena a un vendedor o a un curioso, no a un técnico con el celular. */
+const MAX_VEND=3;
+function sha256(str){
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a)),K=[],H=[];
+  for(let p=2,c=0;c<64;p++){let pr=true;for(let d=2;d*d<=p;d++)if(p%d===0){pr=false;break}if(pr){if(c<8)H[c]=(Math.pow(p,1/2)*4294967296)|0;K[c++]=(Math.pow(p,1/3)*4294967296)|0}}
+  const b=Array.from(new TextEncoder().encode(str)),l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  let h=H.slice();const w=[];
+  for(let j=0;j<b.length;j+=64){
+    for(let i=0;i<16;i++)w[i]=(b[j+i*4]<<24)|(b[j+i*4+1]<<16)|(b[j+i*4+2]<<8)|b[j+i*4+3];
+    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0}
+    let [a,bb,c,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&bb)^(a&c)^(bb&c)))|0;k=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0}
+    h=[a,bb,c,d,e,f,g,k].map((x,i)=>(x+h[i])|0);
+  }
+  return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+function rndStr(n,abc){const a=new Uint32Array(n);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*4294967296);return Array.from(a,x=>abc[x%abc.length]).join("")}
+function hashWith(secret,s){let h=s+"|"+secret;for(let i=0;i<2000;i++)h=sha256(s+h);return h}
+function mkHash(secret){const s=rndStr(16,"0123456789abcdef");return{s,h:hashWith(String(secret),s)}}
+function checkHash(o,secret){return !!(o&&o.s&&o.h)&&hashWith(String(secret),o.s)===o.h}
+const normCode=c=>String(c).toUpperCase().replace(/[^A-Z0-9]/g,"");
+function nuevoCodigo(){const c=rndStr(8,"ABCDEFGHJKLMNPQRSTUVWXYZ23456789");negocio.acceso.rec=mkHash(c);save("negocio",negocio);return c.slice(0,4)+"-"+c.slice(4)}
+const pinOk=p=>/^\d{4,6}$/.test(p);
+
+// Pasa los datos de versiones anteriores: el PIN que estaba a la vista se cifra y el ayudante pasa a ser vendedor.
+function migrarAcceso(habia){
+  if(!negocio.acceso||typeof negocio.acceso!=="object")negocio.acceso={};
+  if(negocio.pin){if(!negocio.acceso.pin&&pinOk(String(negocio.pin)))negocio.acceso.pin=mkHash(negocio.pin)}
+  delete negocio.pin;
+  if(!Array.isArray(negocio.vendedores))negocio.vendedores=habia&&negocio.ayudante?[{id:uid(),nombre:negocio.ayudante,pin:null}]:[];
+  negocio.vendedores=negocio.vendedores.slice(0,MAX_VEND);
+  if(!(negocio.bloqueo>=0))negocio.bloqueo=5;
+}
+migrarAcceso(STORE.negocio!==undefined);save("negocio",negocio);
+
+let vendId=null,lastAct=Date.now(),pinFails=0,pinWait=0,gateEl=null,respaldoVisto=false;
+const isOwner=()=>role==="dueno";
+const vendActual=()=>negocio.vendedores.find(v=>v.id===vendId);
+function quien(){return isOwner()?negocio.dueno:(vendActual()||{}).nombre||"Vendedor"}
+function tryPin(o,val){
+  if(Date.now()<pinWait)return "espera";
+  if(checkHash(o,val)){pinFails=0;return true}
+  if(++pinFails>=5){pinFails=0;pinWait=Date.now()+30000;return "espera"}
+  return false;
+}
+function enter(r,id,quiet){
+  role=r;vendId=r==="dueno"?null:id;lastAct=Date.now();
+  document.body.classList.toggle("vend",r!=="dueno");
+  closeGate();renderWho();refresh();
+  if(r==="dueno"&&!quiet)setTimeout(recordarRespaldo,400);
+}
+function closeGate(){if(gateEl){gateEl.remove();gateEl=null;document.body.classList.remove("gated")}}
+function gateCard(){
+  closeGate();closeSheet();
+  role="vendedor";vendId=null;document.body.classList.add("vend","gated");
+  gateEl=el("div",{class:"gate",role:"dialog","aria-modal":"true","aria-label":"Entrar a la app"});
+  const card=el("div",{class:"gate-card"});gateEl.append(card);document.body.append(gateEl);return card;
+}
+function gateTop(card,sub){
+  card.append(el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
+}
+const inicial=s=>(String(s).trim()[0]||"?").toUpperCase();
+function gateWho(nombre,detalle,owner,onclick){
+  return el("button",{class:"gate-who"+(owner?" owner":""),onclick},el("span",{class:"av","aria-hidden":"true"},inicial(nombre)),el("span",null,el("b",null,nombre),el("small",null,detalle)));
+}
+function showGate(){
+  if(!negocio.acceso.pin){bienvenida(1);return}
+  const card=gateCard();gateTop(card,"¿Quién atiende hoy?");
+  const list=el("div",{class:"gate-list"});
+  list.append(gateWho(negocio.dueno,"Dueño · ve todo el negocio",true,()=>pinPaso(negocio.dueno,negocio.acceso.pin,()=>enter("dueno"),true)));
+  negocio.vendedores.forEach(v=>list.append(gateWho(v.nombre,"Vendedor"+(v.pin?" · con PIN":""),false,()=>v.pin?pinPaso(v.nombre,v.pin,()=>enter("vendedor",v.id)):enter("vendedor",v.id))));
+  card.append(list);
+  if(!negocio.vendedores.length)card.append(el("p",{class:"hint",style:"text-align:center"},"¿Tienes vendedor? Agrégalo en ⚙ → Quiénes usan la app. Así vende sin ver tus costos ni tus reportes."));
+}
+function pinCampo(id,ph){return el("input",{id,class:"pin-in",type:"password",inputmode:"numeric",pattern:"[0-9]*",maxlength:"6",autocomplete:"off",placeholder:ph||"••••"})}
+function pinPaso(nombre,hash,ok,owner){
+  const card=gateCard();gateTop(card);
+  const i=pinCampo("gate-pin"),err=el("p",{class:"flag",role:"alert",hidden:true});
+  const go=()=>{const r=tryPin(hash,i.value);if(r===true){ok();return}
+    err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"PIN incorrecto";i.value="";i.focus()};
+  i.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  i.addEventListener("input",()=>{if(i.value.length===6)go()});
+  card.append(el("h3",{class:"gate-h"},"Hola, "+nombre),el("label",{class:"field"},"Escribe tu PIN",i),err,
+    el("button",{class:"btn primary block",onclick:go},"Entrar"),
+    owner&&negocio.acceso.rec?el("button",{class:"btn ghost block",onclick:recuperar},"Olvidé mi PIN"):null,
+    el("button",{class:"btn ghost block",onclick:showGate},"Volver"));
+  setTimeout(()=>i.focus(),50);
+}
+function recuperar(){
+  const card=gateCard();gateTop(card);
+  const i=el("input",{id:"gate-rec",class:"pin-in code-in",autocomplete:"off",autocapitalize:"characters",placeholder:"XXXX-XXXX"}),err=el("p",{class:"flag",role:"alert",hidden:true});
+  const go=()=>{const r=tryPin(negocio.acceso.rec,normCode(i.value));if(r===true){crearPin("Crea tu nuevo PIN",()=>codigoPaso(nuevoCodigo(),"Tu código anterior ya no sirve. Anota este nuevo.",()=>enter("dueno")));return}
+    err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"Ese código no es correcto"};
+  i.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  card.append(el("h3",{class:"gate-h"},"Recuperar PIN"),el("p",{class:"hint"},"Escribe el código de recuperación de 8 letras que anotaste cuando creaste tu PIN."),
+    el("label",{class:"field"},"Código de recuperación",i),err,el("button",{class:"btn primary block",onclick:go},"Continuar"),el("button",{class:"btn ghost block",onclick:showGate},"Volver"));
+  setTimeout(()=>i.focus(),50);
+}
+function pasos(card,n){if(n)card.append(el("div",{class:"steps","aria-label":"Paso "+n+" de 3"},...[1,2,3].map(k=>el("i",{class:k<=n?"on":""}))))}
+function crearPin(titulo,done,paso){
+  const card=gateCard();pasos(card,paso);gateTop(card);
+  const a=pinCampo("pin-a"),b=pinCampo("pin-b"),err=el("p",{class:"flag",role:"alert",hidden:true});
+  const go=()=>{if(!pinOk(a.value)){err.hidden=false;err.textContent="El PIN debe tener de 4 a 6 números";return}
+    if(a.value!==b.value){err.hidden=false;err.textContent="Los dos PIN no coinciden";b.value="";b.focus();return}
+    negocio.acceso.pin=mkHash(a.value);save("negocio",negocio);done()};
+  b.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  card.append(el("h3",{class:"gate-h"},titulo),el("p",{class:"hint"},"De 4 a 6 números. Lo pedirá la app cada vez que entres como dueño. No se lo des a tus vendedores."),
+    el("label",{class:"field"},"PIN",a),el("label",{class:"field"},"Repite el PIN",b),err,el("button",{class:"btn primary block",onclick:go},"Guardar PIN"));
+  setTimeout(()=>a.focus(),50);
+}
+function codigoPaso(code,nota,done,paso){
+  const card=gateCard();pasos(card,paso);gateTop(card);
+  card.append(el("h3",{class:"gate-h"},"Anota tu código de recuperación"),el("p",{class:"hint"},"Si olvidas tu PIN, con este código creas uno nuevo sin perder nada. Anótalo en un papel o tómale foto y guárdalo fuera de este celular."+(nota?" "+nota:"")),
+    el("div",{class:"code",id:"rec-code"},code),el("button",{class:"btn primary block",onclick:done},"Ya lo anoté"));
+}
+function bienvenida(paso){
+  const legado=history.length>0;
+  if(paso===1){
+    const card=gateCard();pasos(card,1);gateTop(card);
+    const n=el("input",{id:"bv-n",value:negocio.nombre}),d=el("input",{id:"bv-d",value:negocio.dueno==="Dueño"?"":negocio.dueno,placeholder:"Ej. Carlos"});
+    card.append(el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a Pedido por Voz"),
+      el("p",{class:"hint"},legado?"Ahora cada persona entra con su nombre. Con tu PIN de dueño, nadie más ve tus ventas y costos ni cambia tus precios. Tus datos se quedan igual.":"En 3 pasos dejas la app lista: tus datos, tu PIN de dueño y tu código de recuperación."),
+      el("label",{class:"field"},"Nombre del negocio",n),el("label",{class:"field"},"Tu nombre (dueño)",d),
+      el("button",{class:"btn primary block",onclick:()=>{negocio.nombre=n.value.trim()||negocio.nombre;negocio.dueno=d.value.trim()||"Dueño";save("negocio",negocio);renderBiz();bienvenida(2)}},"Siguiente"));
+    return;
+  }
+  if(paso===2){crearPin("Crea tu PIN de dueño",()=>bienvenida(3),2);return}
+  codigoPaso(nuevoCodigo(),"",()=>{enter("dueno",null,true);toast(legado?"Listo. Tu negocio está protegido.":"Listo. Toca el micrófono y dicta tu primer pedido.")},3);
+}
+// La sesión del dueño se cierra sola tras unos minutos sin uso.
+["pointerdown","keydown"].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+function idleCheck(){if(isOwner()&&!gateEl&&negocio.bloqueo>0&&Date.now()-lastAct>negocio.bloqueo*60000){showGate();toast("Por seguridad se cerró la sesión del dueño")}}
+setInterval(idleCheck,15000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")idleCheck()});
+
+/* ===== Respaldo ===== */
+function datosRespaldo(){
+  const n=Object.assign({},negocio);delete n.acceso;delete n.pin;
+  n.vendedores=(negocio.vendedores||[]).map(v=>({id:v.id,nombre:v.nombre}));
+  return {app:"pedido-por-voz",v:3,f:new Date().toISOString(),negocio:n,overrides,custom,fotos,history,cobros,clientes,pedidos,campanas,cajas};
+}
+function descargarRespaldo(){
+  saveFile("respaldo-"+hoyISO(0)+".json",JSON.stringify(datosRespaldo()));
+  negocio.ultimoRespaldo=new Date().toISOString();save("negocio",negocio);
+}
+function recordarRespaldo(){
+  if(respaldoVisto||!isOwner()||gateEl||!history.length)return;
+  const last=negocio.ultimoRespaldo,dias=last?diasDesde(last):null;
+  if(dias!==null&&dias<7)return;
+  respaldoVisto=true;
+  openSheet(sh=>sh.append(el("h3",null,"Descarga un respaldo"),
+    el("p",{class:"hint"},(last?"Tu último respaldo es de hace "+dias+" días. ":"Aún no has descargado ningún respaldo. ")+"Si este celular se pierde o se malogra, el respaldo es lo único que guarda tus ventas, clientes e inventario."),
+    el("button",{class:"btn primary block",onclick:()=>{descargarRespaldo();closeSheet();toast("Respaldo descargado. Guárdalo en Google Drive o envíatelo por WhatsApp.")}},"Descargar respaldo ahora"),
+    el("button",{class:"btn block",onclick:closeSheet},"Después")));
+}
+
+/* ===== Vendedores y seguridad (desde ⚙) ===== */
+function vendedorSheet(v){
+  const nuevo=!v;v=v||{id:uid(),nombre:"",pin:null};
+  openSheet(sh=>{
+    const n=el("input",{id:"vd-n",value:v.nombre,placeholder:"Ej. Miguel"}),p=pinCampo("vd-p",v.pin?"Déjalo vacío para no cambiarlo":"Opcional");
+    p.classList.remove("pin-in");
+    sh.append(el("h3",null,nuevo?"Agregar vendedor":"Vendedor"),
+      el("p",{class:"hint"},"El vendedor dicta pedidos, hace proformas, vende y ve sus propias ventas del día. No ve costos, reportes, caja ni ajustes."),
+      el("label",{class:"field"},"Nombre",n),el("label",{class:"field"},"PIN del vendedor (4 a 6 números)",p),
+      el("button",{class:"btn primary block",onclick:()=>{
+        const nom=n.value.trim();if(!nom){toast("Escribe el nombre del vendedor");return}
+        if(p.value&&!pinOk(p.value)){toast("El PIN debe tener de 4 a 6 números");return}
+        v.nombre=nom;if(p.value)v.pin=mkHash(p.value);
+        if(nuevo)negocio.vendedores.push(v);save("negocio",negocio);configSheet();toast(nuevo?"Vendedor agregado":"Vendedor guardado")}},"Guardar"),
+      v.pin?el("button",{class:"btn ghost block",onclick:()=>{v.pin=null;save("negocio",negocio);configSheet();toast("PIN quitado: "+v.nombre+" entra con solo tocar su nombre")}},"Quitar su PIN"):null,
+      !nuevo?el("button",{class:"btn ghost block",onclick:e=>{const b=e.currentTarget;if(b.dataset.ok){negocio.vendedores=negocio.vendedores.filter(x=>x.id!==v.id);save("negocio",negocio);configSheet();toast("Vendedor quitado. Sus ventas se mantienen.")}else{b.dataset.ok="1";b.textContent="¿Seguro? Toca otra vez"}}},"Quitar vendedor"):null,
+      el("button",{class:"btn block",onclick:configSheet},"Volver"));
+  });
+}
+function cambiarPinSheet(){
+  openSheet(sh=>{
+    const a=pinCampo("cp-a"),b=pinCampo("cp-b");
+    sh.append(el("h3",null,"Cambiar mi PIN"),el("label",{class:"field"},"Nuevo PIN (4 a 6 números)",a),el("label",{class:"field"},"Repítelo",b),
+      el("button",{class:"btn primary block",onclick:()=>{if(!pinOk(a.value)){toast("El PIN debe tener de 4 a 6 números");return}if(a.value!==b.value){toast("Los dos PIN no coinciden");return}
+        negocio.acceso.pin=mkHash(a.value);save("negocio",negocio);configSheet();toast("PIN cambiado")}},"Guardar"),
+      el("button",{class:"btn block",onclick:configSheet},"Volver"));
+  });
+}
+function nuevoCodigoSheet(){
+  const c=nuevoCodigo();
+  openSheet(sh=>sh.append(el("h3",null,"Nuevo código de recuperación"),el("p",{class:"hint"},"El código anterior ya no sirve. Anota este y guárdalo fuera del celular."),
+    el("div",{class:"code"},c),el("button",{class:"btn primary block",onclick:configSheet},"Ya lo anoté")));
+}
+function seccionAcceso(){
+  const box=el("div",{class:"acc"});
+  box.append(el("div",{class:"eyebrow",style:"margin-top:6px"},"Vendedores ("+negocio.vendedores.length+" de "+MAX_VEND+")"));
+  if(!negocio.vendedores.length)box.append(el("p",{class:"hint"},"Aún no hay vendedores. Si alguien más atiende, agrégalo para que no vea tus costos ni tus reportes."));
+  negocio.vendedores.forEach(v=>box.append(el("button",{class:"vend-row",onclick:()=>vendedorSheet(v)},el("span",{class:"av","aria-hidden":"true"},inicial(v.nombre)),el("span",{style:"flex:1;text-align:left"},el("b",null,v.nombre),el("small",null,v.pin?"Entra con PIN":"Entra sin PIN")),el("span",{class:"hint"},"Editar"))));
+  if(negocio.vendedores.length<MAX_VEND)box.append(el("button",{class:"btn block",onclick:()=>vendedorSheet(null)},"+ Agregar vendedor"));
+  const sel=el("select",{id:"cf-bloq"},...[[5,"5 minutos sin uso"],[15,"15 minutos sin uso"],[60,"1 hora sin uso"],[0,"Nunca"]].map(([m,t])=>el("option",{value:m,selected:negocio.bloqueo===m},t)));
+  sel.addEventListener("change",()=>{negocio.bloqueo=parseInt(sel.value)||0;save("negocio",negocio);toast("Guardado")});
+  box.append(el("div",{class:"eyebrow",style:"margin-top:6px"},"Seguridad del dueño"),el("label",{class:"field"},"Cerrar mi sesión tras",sel),
+    el("div",{class:"grid2"},el("button",{class:"btn",onclick:cambiarPinSheet},"Cambiar mi PIN"),el("button",{class:"btn",onclick:nuevoCodigoSheet},"Nuevo código de recuperación")));
+  return box;
+}
+
+/* ===== Resumen del vendedor: solo sus ventas de hoy ===== */
+function renderMine(){
+  const box=$("#mine");if(!box)return;box.textContent="";if(isOwner())return;
+  const hoy=hoyISO(0),yo=quien(),mias=history.filter(v=>dayKey(v.f)===hoy&&(v.vid?v.vid===vendId:v.vendedor===yo));
+  const tot=mias.reduce((a,v)=>a+v.t,0);
+  box.append(el("div",{class:"eyebrow"},"Mis ventas de hoy · "+yo),
+    el("div",{class:"kpis"},el("div",{class:"kpi hl"},el("small",null,"Vendí hoy"),el("b",null,money(tot))),el("div",{class:"kpi"},el("small",null,"Ventas"),el("b",null,String(mias.length)))));
+  if(!mias.length)box.append(el("p",{class:"hint"},"Aún no registras ventas hoy."));
+  mias.slice().reverse().slice(0,20).forEach(v=>box.append(el("div",{class:"row between"},el("span",null,new Date(v.f).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})+" · "+(v.cli||"Cliente de mostrador")),el("strong",null,money(v.t)))));
+}
 function cuando(iso){const d=diasDesde(iso);return d<=0?"hoy":d===1?"ayer":"hace "+d+" días"}
 function celWa(cel){let d=(cel||"").replace(/\D/g,"");if(d.length===9)d="51"+d;return d}
 function waLink(cel,txt){return "https://wa.me/"+celWa(cel)+"?text="+encodeURIComponent(txt)}
@@ -714,31 +957,22 @@ function openSheet(build){
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 
-/* ===== Permisos: dueño y ayudante ===== */
-function renderWho(){$("#btn-who").textContent="Atiende: "+(role==="dueno"?negocio.dueno:negocio.ayudante)+" · cambiar"}
+/* ===== Permisos: dueño y vendedor ===== */
+function renderWho(){$("#btn-who").textContent="Atiende: "+quien()+(isOwner()?" (dueño)":"")+" · cambiar"}
 function asOwner(fn){
-  if(role==="dueno"){fn();return}
-  pinSheet(()=>{role="dueno";renderWho();refresh();fn()});
+  if(isOwner()){fn();return}
+  pinSheet(()=>{enter("dueno",null,true);fn()});
 }
 function pinSheet(ok){
-  if(!negocio.pin){ok();return}
   openSheet(sh=>{
-    const i=el("input",{id:"pin-in",type:"password",inputmode:"numeric",maxlength:"6",autocomplete:"off",placeholder:"PIN del dueño"});
-    const err=el("p",{class:"flag",hidden:true},"PIN incorrecto");
-    const go=()=>{if(i.value===negocio.pin){closeSheet();ok()}else{err.hidden=false;i.value=""}};
+    const i=pinCampo("pin-in","PIN del dueño");
+    const err=el("p",{class:"flag",role:"alert",hidden:true});
+    const go=()=>{const r=tryPin(negocio.acceso.pin,i.value);if(r===true){closeSheet();ok();return}err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"PIN incorrecto";i.value=""};
     i.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-    sh.append(el("h3",null,"Solo el dueño"),el("p",{class:"hint"},"Cambiar precios, stock, datos del negocio y enviar promociones requiere el PIN."),el("label",{class:"field"},"PIN",i),err,el("button",{class:"btn primary block",onclick:go},"Entrar como dueño"),el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
+    sh.append(el("h3",null,"Solo el dueño"),el("p",{class:"hint"},"Cambiar precios, stock, datos del negocio y enviar promociones requiere el PIN del dueño."),el("label",{class:"field"},"PIN",i),err,el("button",{class:"btn primary block",onclick:go},"Entrar como dueño"),el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
   });
 }
-$("#btn-who").addEventListener("click",()=>{
-  openSheet(sh=>{
-    sh.append(el("h3",null,"¿Quién atiende?"),el("p",{class:"hint"},"Cada venta queda registrada con quien la hizo. El ayudante vende y cotiza, pero no cambia precios ni ve costos."),
-      el("div",{class:"pick"},
-        el("button",{class:role==="dueno"?"best":"",onclick:()=>{closeSheet();pinSheet(()=>{role="dueno";renderWho();refresh();toast("Atiende "+negocio.dueno)})}},el("span",null,negocio.dueno),el("strong",null,"Dueño")),
-        el("button",{class:role==="ayudante"?"best":"",onclick:()=>{role="ayudante";closeSheet();renderWho();refresh();toast("Atiende "+negocio.ayudante)}},el("span",null,negocio.ayudante),el("strong",null,"Ayudante"))),
-      el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
-  });
-});
+$("#btn-who").addEventListener("click",showGate);
 
 /* ===== Elegir producto ===== */
 function searchInv(q,list){
@@ -910,7 +1144,7 @@ function registrarVenta(){
   const secs=orderStart?Math.round((Date.now()-orderStart)/1000):null;
   const c=upsertCliente(tot);
   const n=negocio.siguiente;
-  const venta={n,f:new Date().toISOString(),cli:c?c.nombre:"",cliId:c?c.id:null,t:tot,pagado,metodo,vendedor:role==="dueno"?negocio.dueno:negocio.ayudante,secs,items:vl.map(l=>({c:l.code,q:l.q,p:unitPrice(l),d:lineDesc(l)}))};
+  const venta={n,f:new Date().toISOString(),cli:c?c.nombre:"",cliId:c?c.id:null,t:tot,pagado,metodo,vendedor:quien(),vid:vendId,secs,items:vl.map(l=>({c:l.code,q:l.q,p:unitPrice(l),d:lineDesc(l)}))};
   history.push(venta);
   cobros.push({f:venta.f,monto:pagado,metodo,ref:"N° "+pad(n)+(ent.on?" inicial":"")});
   if(ent.on&&pagado<tot)pedidos.push({id:uid(),n,f:venta.f,cliId:venta.cliId,cli:venta.cli||"Cliente de mostrador",cel:c?c.cel:cliente.cel,items:venta.items.map(i=>fmtQ(i.q)+" x "+i.d),total:tot,inicial:pagado,saldo:Math.round((tot-pagado)*100)/100,entrega:ent.fecha,estado:"pendiente"});
@@ -1140,7 +1374,7 @@ function sampleData(){
   SAMPLE={ventas,cobros:cob};return SAMPLE;
 }
 function renderResumen(){
-  renderCaja();
+  renderMine();renderCaja();
   const ex=!history.length;
   const src=ex?sampleData():{ventas:history,cobros};
   const tag=$("#res-tag");tag.textContent="";if(ex)tag.append(el("span",{class:"tag-ex"},"Ventas de ejemplo"));
@@ -1182,7 +1416,6 @@ function renderResumen(){
 }
 
 /* ===== Caja del día ===== */
-function quien(){return role==="dueno"?negocio.dueno:negocio.ayudante}
 function cobrosHoy(m){return cobros.filter(c=>dayKey(c.f)===hoyISO(0)&&(!m||c.metodo===m)).reduce((a,c)=>a+c.monto,0)}
 function cajaCuentas(c){const efe=cobrosHoy("Efectivo"),sal=c.salidas.reduce((a,s)=>a+s.monto,0);return{efe,sal,esp:Math.round((c.apertura+efe-sal)*100)/100}}
 function renderCaja(){
@@ -1471,23 +1704,22 @@ function renderBiz(){$("#biz-name").textContent=negocio.nombre;renderWho()}
 $("#btn-config").addEventListener("click",()=>asOwner(configSheet));
 function configSheet(){
   openSheet(sh=>{
-    const f={nombre:el("input",{id:"cf-n",value:negocio.nombre}),ruc:el("input",{id:"cf-r",value:negocio.ruc,inputmode:"numeric"}),direccion:el("input",{id:"cf-d",value:negocio.direccion}),celular:el("input",{id:"cf-c",value:negocio.celular,inputmode:"tel"}),siguiente:el("input",{id:"cf-s",type:"number",value:negocio.siguiente}),dueno:el("input",{id:"cf-du",value:negocio.dueno}),ayudante:el("input",{id:"cf-ay",value:negocio.ayudante}),pin:el("input",{id:"cf-pin",value:negocio.pin,type:"password",inputmode:"numeric",maxlength:"6",autocomplete:"new-password",placeholder:"4 a 6 números"})};
+    const f={nombre:el("input",{id:"cf-n",value:negocio.nombre}),ruc:el("input",{id:"cf-r",value:negocio.ruc,inputmode:"numeric"}),direccion:el("input",{id:"cf-d",value:negocio.direccion}),celular:el("input",{id:"cf-c",value:negocio.celular,inputmode:"tel"}),siguiente:el("input",{id:"cf-s",type:"number",value:negocio.siguiente}),dueno:el("input",{id:"cf-du",value:negocio.dueno})};
     sh.append(el("h3",null,"Negocio y seguridad"),el("p",{class:"hint"},"Estos datos salen en la proforma. Todo se guarda solo en este celular."),
       el("div",{class:"field"},"Logo de la proforma",el("div",{style:"display:flex;gap:10px;align-items:center;margin-top:6px"},
         negocio.logo?el("img",{src:negocio.logo,alt:"Logo actual",style:"width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"}):el("span",{class:"hint",style:"margin:0"},"Sin logo"),
         el("button",{class:"btn",type:"button",onclick:()=>$("#file-logo").click()},negocio.logo?"Cambiar":"Subir logo"),
         negocio.logo?el("button",{class:"btn ghost",type:"button",onclick:()=>{negocio.logo="";persist();loadLogo();closeSheet();configSheet();refresh();toast("Logo quitado")}},"Quitar"):null)),
       el("label",{class:"field"},"Nombre del negocio",f.nombre),el("div",{class:"grid2"},el("label",{class:"field"},"RUC",f.ruc),el("label",{class:"field"},"Siguiente N° de proforma",f.siguiente)),el("label",{class:"field"},"Dirección o rubro",f.direccion),el("label",{class:"field"},"Celular",f.celular),
-      el("div",{class:"eyebrow",style:"margin-top:6px"},"Quiénes usan la app"),el("div",{class:"grid2"},el("label",{class:"field"},"Nombre del dueño",f.dueno),el("label",{class:"field"},"Nombre del ayudante",f.ayudante)),
-      el("label",{class:"field"},"PIN del dueño (el ayudante no lo necesita)",f.pin),
+      el("div",{class:"eyebrow",style:"margin-top:6px"},"Quiénes usan la app"),el("label",{class:"field"},"Nombre del dueño",f.dueno),
       el("button",{class:"btn primary block",onclick:()=>{
-        const pin=f.pin.value.trim();if(pin&&!/^\d{4,6}$/.test(pin)){toast("El PIN debe tener de 4 a 6 números");return}
         for(const k in f)negocio[k]=k==="siguiente"?Math.max(1,parseInt(f[k].value)||1):f[k].value.trim();
-        if(!negocio.nombre)negocio.nombre="Mi Negocio";if(!negocio.dueno)negocio.dueno="Dueño";if(!negocio.ayudante)negocio.ayudante="Ayudante";
+        if(!negocio.nombre)negocio.nombre="Mi Negocio";if(!negocio.dueno)negocio.dueno="Dueño";
         persist();renderBiz();closeSheet();refresh();toast("Datos guardados")}},"Guardar"),
+      seccionAcceso(),
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Respaldo"),
       el("p",{class:"hint"},"Descarga una copia de inventario, fotos, clientes, ventas y pedidos. Guárdala en Google Drive o envíatela por WhatsApp."),
-      el("div",{class:"grid2"},el("button",{class:"btn",onclick:()=>{const data=JSON.stringify({app:"pedido-por-voz",v:2,f:new Date().toISOString(),negocio,overrides,custom,fotos,history,cobros,clientes,pedidos,campanas,cajas});saveFile("respaldo-"+hoyISO(0)+".json",data)}},"Descargar respaldo"),el("button",{class:"btn",onclick:()=>$("#file-backup").click()},"Restaurar respaldo")),
+      el("div",{class:"grid2"},el("button",{class:"btn",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo"),el("button",{class:"btn",onclick:()=>$("#file-backup").click()},"Restaurar respaldo")),
       el("button",{class:"btn ghost block",onclick:()=>{clientes=clientes.filter(c=>!c.ejemplo);pedidos=pedidos.filter(p=>!p.ejemplo);persist();closeSheet();refresh();toast("Datos de ejemplo borrados")}},"Borrar clientes y pedidos de ejemplo"),
       el("button",{class:"btn ghost block",onclick:()=>{if(sh.querySelector("#cf-confirm")){storeClear().catch(()=>{}).then(()=>location.reload())}else sh.append(el("p",{class:"flag",id:"cf-confirm"},"Toca otra vez para borrar todo y empezar de cero."))}},"Reiniciar demo"),
       el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
@@ -1505,7 +1737,12 @@ $("#file-logo").addEventListener("change",e=>{
 $("#file-backup").addEventListener("change",e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
   const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=="pedido-por-voz")throw 0;
-    negocio=Object.assign({},NEGOCIO_DEFAULT,d.negocio);overrides=d.overrides||{};custom=d.custom||[];fotos=d.fotos||{};history=d.history||[];cobros=d.cobros||[];clientes=d.clientes||[];pedidos=d.pedidos||[];campanas=d.campanas||[];cajas=d.cajas||{};
+    const antes={acceso:negocio.acceso,vend:negocio.vendedores||[]};
+    negocio=Object.assign({},NEGOCIO_DEFAULT,d.negocio);
+    // La seguridad de este celular se mantiene: el respaldo no trae PIN (los de versiones viejas sí; se cifran si aquí no hay PIN).
+    negocio.acceso=antes.acceso&&antes.acceso.pin?antes.acceso:{};
+    if(Array.isArray(negocio.vendedores))negocio.vendedores=negocio.vendedores.slice(0,MAX_VEND).map(v=>{const o=antes.vend.find(x=>x.id===v.id);return{id:v.id||uid(),nombre:v.nombre,pin:o?o.pin:null}});else negocio.vendedores=antes.vend;
+    migrarAcceso(false);overrides=d.overrides||{};custom=d.custom||[];fotos=d.fotos||{};history=d.history||[];cobros=d.cobros||[];clientes=d.clientes||[];pedidos=d.pedidos||[];campanas=d.campanas||[];cajas=d.cajas||{};
     persist();save("fotos",fotos);buildInv();loadLogo();renderBiz();closeSheet();refresh();toast("Respaldo restaurado")}catch(err){toast("Ese archivo no es un respaldo de esta app")}};r.readAsText(f);
 });
 
@@ -1559,7 +1796,7 @@ function seed(){
 
 /* ===== Inicio ===== */
 function loadDemo(){order=parseOrder(EJEMPLO);isDemo=true;orderStart=null;renderOrder()}
-buildInv();seed();loadLogo();renderBiz();if(loadDraft())renderOrder();else loadDemo();renderPendientes();initVoice();
+buildInv();seed();loadLogo();renderBiz();if(loadDraft())renderOrder();else loadDemo();renderPendientes();initVoice();showGate();
 
 /* ===== App instalada (PWA) ===== */
 if("serviceWorker" in navigator){const regSW=f=>document.readyState==="complete"?f():window.addEventListener("load",f);regSW(()=>{navigator.serviceWorker.register("sw.js").then(reg=>{
