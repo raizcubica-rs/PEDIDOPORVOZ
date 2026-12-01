@@ -1,0 +1,11 @@
+{
+  "nombre": "Nombre completo del negocio",
+  "nombre_app": "Nombre corto",
+  "color": "#1f5fa8",
+  "ruc": "",
+  "direccion": "Dirección o rubro que sale en la proforma",
+  "celular": "",
+  "dueno": "Dueño",
+  "ayudante": "Ayudante",
+  "siguiente_proforma": 1
+}

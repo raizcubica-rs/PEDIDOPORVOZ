@@ -1,0 +1,11 @@
+{
+  "nombre": "Ferretería El Perno",
+  "nombre_app": "El Perno",
+  "color": "#1f5fa8",
+  "ruc": "20601234567",
+  "direccion": "Av. Ejemplo 123, Lima · Pernos, tuercas y accesorios",
+  "celular": "987654321",
+  "dueno": "Dueño",
+  "ayudante": "Ayudante",
+  "siguiente_proforma": 1
+}
