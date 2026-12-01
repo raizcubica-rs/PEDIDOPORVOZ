@@ -18,4 +18,14 @@ En Resumen, el dueño abre un reporte de ayer u hoy: ventas, comparación con el
 
 El aviso de las 7 AM va en capas: con la app abierta o en segundo plano, un temporizador; con la app cerrada, el service worker cuando Chrome lo despierta (Periodic Background Sync, solo Android con la app instalada, sin hora exacta); al entrar el dueño después de las 7 AM, el reporte se abre solo si no lo vio; y opcionalmente un recordatorio diario en Google Calendar. Un aviso exacto con la app cerrada necesita un servidor (fase B).
 
-Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores) , `node tests/reporte.js` (reporte y aviso) y `node tests/borrar.js` (borrar datos).
+## Arranque sin carga
+
+El negocio no necesita contar ni cargar su inventario antes de empezar:
+
+- **Crear al vender:** si se dicta un producto que no existe con su precio ("una llave stilson de 14 a 45"), un toque lo crea. Su stock queda "sin contar" y no genera avisos de stock bajo.
+- **Inventario Express** (solo dueño): recorrido por la tienda dictando "40 tubos PVC de media a 3.50". Crea o actualiza productos en la categoría del pasillo.
+- **Conteo rápido:** se cuenta una categoría por vez, por voz o escribiendo. El reporte diario sugiere qué categoría contar.
+
+Los nombres comerciales están en la constante `NOMBRES` de `index.html`.
+
+Pruebas: `node tests/regresion.js` (la app), `node tests/negocios.js` (apps por negocio), `node tests/acceso.js` (dueño y vendedores) , `node tests/reporte.js` (reporte y aviso) `node tests/borrar.js` (borrar datos) y `node tests/carga.js` (arranque sin carga).
