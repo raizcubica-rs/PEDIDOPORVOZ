@@ -81,6 +81,8 @@ a.btn.primary{color:var(--brand-ink)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .danger-txt{color:var(--danger)}
+.swatch{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);padding:0}
+.swatch[aria-pressed="true"]{outline:3px solid var(--ink,#222);outline-offset:2px}
 .rep-card{display:flex;flex-direction:column;gap:10px}
 .rep-txt{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:.92rem;max-height:46vh;overflow:auto;margin:10px 0}
 .who{background:transparent;border:none;color:inherit;padding:0;font-size:.82rem;opacity:.92;text-decoration:underline;text-underline-offset:3px}
@@ -414,7 +416,7 @@ dl.ficha dd{margin:0;font-weight:600}
 const APP_CFG=/*CFG*/{"slug":"comercial-san-jose","db":"pedido-por-voz--comercial-san-jose","marca":"#9a3412","negocio":{"nombre":"Comercial San José","logo":"logo-proforma.png"}}/*/CFG*/;
 // Cada negocio guarda sus datos aparte: otra base en el celular y otras claves de respaldo.
 const LS=k=>(APP_CFG.slug?APP_CFG.slug+":":"")+k;
-const STORE_KEYS=["negocio","inv-over","inv-custom","fotos","ventas","cobros","clientes","pedidos","campanas","cajas","borrador","proveedores","compras"];
+const STORE_KEYS=["negocio","inv-over","inv-custom","fotos","ventas","cobros","clientes","pedidos","campanas","cajas","borrador","proveedores","compras","comprobantes"];
 let STORE={},DB=null,dirty=new Set(),flushing=null;
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(APP_CFG.db,1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function idbTx(mode,fn){return new Promise((res,rej)=>{const tx=DB.transaction("kv",mode);const st=tx.objectStore("kv");const out=fn(st);tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})}
@@ -442,7 +444,8 @@ storeBoot().then(()=>{const s=document.createElement("script");s.textContent=doc
 </script>
 <script type="text/x-app" id="app-src">
 /* ===== Datos del negocio (se cambian desde el engranaje) ===== */
-const BRAND_RGB=[1,3,5].map(i=>parseInt(APP_CFG.marca.slice(i,i+2),16));
+const APP_VERSION="2026.12.02";
+let BRAND_RGB=[1,3,5].map(i=>parseInt(APP_CFG.marca.slice(i,i+2),16));
 const NEGOCIO_DEFAULT = {
   nombre: "Mi Negocio de Accesorios",
   ruc: "",
@@ -453,6 +456,7 @@ const NEGOCIO_DEFAULT = {
   ayudante: "Ayudante",
   bloqueo: 5,
   logo: "logo-proforma.png",
+  ...(APP_CFG.limpio?{sinEjemplos:true,limpio:true,direccion:"",logo:""}:{}),
   ...(APP_CFG.negocio||{})
 };
 
@@ -534,6 +538,18 @@ const BASE = APP_CFG.inventario || [
 ].map(r=>({c:r[0],cat:r[1],tipo:r[2],n:r[3],u:r[4],p:r[5],s:r[6],syn:r[7].split("|"),real:!!r[8],ficha:{}}));
 BASE.forEach(p=>{const m=p.n.match(/(\d+(?:\.\d+)?(?:\/\d+)?\s*(?:x\s*\d+(?:\.\d+)?\s*)?(?:mm|cm|m|pulg|N|kg|ml))\b/);if(m)p.ficha.medida=m[1]});
 const CATS=["Bisagras","Correderas","Pistones","Soportes","Tornillos","Pernos y tuercas","Jaladores","Tubos","Patas y ruedas","Cerraduras","Acabados","Cortinas y persianas"];
+function catList(){const b=esLimpio()?[]:CATS;return [...new Set(b.concat(inv.map(p=>p.cat)).filter(c=>c&&c!=="Otros"))]}
+// Lista de categorías + "Otros" + "Nueva categoría…" (se escribe ahí mismo y queda elegida).
+function catSelect(id,sel){
+  const cats=catList();if(sel&&sel!=="Otros"&&!cats.includes(sel))cats.push(sel);
+  const s=el("select",{id},...cats.concat(["Otros"]).map(c=>el("option",{value:c,selected:c===(sel||"Otros")},c)),el("option",{value:"__nueva"},"＋ Nueva categoría…"));
+  let nueva=null,inp=null;
+  s.addEventListener("change",()=>{if(s.value!=="__nueva")return;
+    if(!inp){inp=el("input",{id:id+"-nueva",placeholder:"Nombre de la categoría",autocapitalize:"sentences"});s.after(inp);
+      inp.addEventListener("input",()=>{const v=capital(inp.value.trim());if(!v)return;if(!nueva){nueva=el("option",{value:v},v);s.insertBefore(nueva,s.lastChild)}nueva.value=v;nueva.textContent=v;s.value=v;s.dispatchEvent(new Event("change"))})}
+    s.value=nueva?nueva.value:"Otros";inp.focus()});
+  return s;
+}
 const UNIDADES={unid:"unidad",par:"par",ciento:"ciento",caja:"caja",plancha:"plancha",metro:"metro",juego:"juego",m2:"m²"};
 const FICHA_CAMPOS=[["medida","Medida"],["material","Material"],["acabado","Acabado o color"],["marca","Marca"],["proveedor","Proveedor"],["costo","Precio de compra (S/)"],["notas","Notas técnicas"]];
 
@@ -559,10 +575,12 @@ let cajas=load("cajas",{});
 let proveedores=load("proveedores",[]);
 let compras=load("compras",[]);
 let inv=[];
+// App limpia: sin el inventario de muestra (APP_CFG.limpio en la app genérica, o tras "Empezar de cero").
+function esLimpio(){return !!(APP_CFG.limpio||negocio.limpio)}
 function buildInv(){
   // Reusa el índice de búsqueda de cada producto si su nombre no cambió (tras una venta solo cambia el stock)
   const prev=new Map(inv.map(p=>[p.c,p]));
-  inv=BASE.concat(custom).map(p=>{const o=overrides[p.c]||{};const q=Object.assign({},p,o);q.ficha=Object.assign({},p.ficha||{},o.ficha||{});return q});
+  inv=(esLimpio()?[]:BASE).concat(custom).map(p=>{const o=overrides[p.c]||{};const q=Object.assign({},p,o);q.ficha=Object.assign({},p.ficha||{},o.ficha||{});return q});
   inv.forEach(q=>{const k=q.n+"|"+(q.syn||[]).join("|")+"|"+q.cat+"|"+(q.tipo||"")+"|"+(q.ficha.marca||""),o=prev.get(q.c);
     if(o&&o._k===k){q._name=o._name;q._nums=o._nums;q._syn=o._syn;q._synPh=o._synPh;q._cat=o._cat;q._tipo=o._tipo;q._marca=o._marca}else indexProduct(q);q._k=k});
 }
@@ -714,6 +732,7 @@ function bienvenida(paso){
       el("p",{class:"hint"},legado?"Ahora cada persona entra con su nombre. Con tu PIN de dueño, nadie más ve tus ventas y costos ni cambia tus precios. Tus datos se quedan igual.":"En 3 pasos dejas la app lista: tus datos, tu PIN de dueño y tu código de recuperación."),
       el("label",{class:"field"},"Nombre del negocio",n),el("label",{class:"field"},"Tu nombre (dueño)",d),
       el("button",{class:"btn primary block",onclick:()=>{negocio.nombre=n.value.trim()||negocio.nombre;negocio.dueno=d.value.trim()||"Dueño";save("negocio",negocio);renderBiz();bienvenida(2)}},"Siguiente"));
+    if(!legado)ofrecerTraer(card);
     return;
   }
   if(paso===2){crearPin("Crea tu PIN de dueño",()=>bienvenida(3),2);return}
@@ -724,6 +743,29 @@ function bienvenida(paso){
 function idleCheck(){if(isOwner()&&!gateEl&&negocio.bloqueo>0&&Date.now()-lastAct>negocio.bloqueo*60000){showGate();toast("Por seguridad se cerró la sesión del dueño")}}
 setInterval(idleCheck,15000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")idleCheck()});
+
+/* ===== Pasar los datos de la app de prueba a la app propia del negocio =====
+   La app genérica (n/app/) y la app con la marca del negocio (n/<negocio>/) están en el mismo sitio,
+   así que la app propia puede leer los datos que el negocio ya cargó en la de prueba, en este mismo celular. */
+const DB_PRUEBA="pedido-por-voz--app";
+function leerDB(nombre){return new Promise(res=>{let r;try{r=indexedDB.open(nombre)}catch(e){res(null);return}
+  r.onupgradeneeded=()=>{try{r.transaction.abort()}catch(e){}};r.onerror=()=>res(null);
+  r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains("kv")){db.close();res(null);return}
+    const out={},tx=db.transaction("kv","readonly"),st=tx.objectStore("kv");STORE_KEYS.forEach(k=>{const q=st.get(k);q.onsuccess=()=>{if(q.result!==undefined)out[k]=q.result}});
+    tx.oncomplete=()=>{db.close();res(out)};tx.onerror=()=>{db.close();res(null)}}})}
+async function ofrecerTraer(card){
+  if(!APP_CFG.slug||APP_CFG.db===DB_PRUEBA||!DB||!window.indexedDB)return;
+  const d=await leerDB(DB_PRUEBA);
+  if(!d||!d.negocio||!((d.ventas||[]).length||(d["inv-custom"]||[]).length||(d.clientes||[]).some(c=>!c.ejemplo)))return;
+  if(!card.isConnected)return;
+  const nv=(d.ventas||[]).length,np=(d["inv-custom"]||[]).length;
+  card.append(el("div",{class:"panel",id:"bv-traer"},el("b",null,"¿Ya usabas la app de prueba en este celular?"),
+    el("p",{class:"hint",style:"margin:0"},"Encontré "+(d.negocio.nombre||"un negocio")+": "+nv+" ventas y "+np+" productos. Puedes traerlos aquí. La app de prueba no se borra."),
+    el("button",{class:"btn primary block",id:"bv-traer-go",onclick:async e=>{e.currentTarget.disabled=true;
+      const n=Object.assign({},d.negocio);delete n.acceso;delete n.vendedores;delete n._cfg;n.limpio=!APP_CFG.inventario;n.sinEjemplos=true;
+      d.negocio=n;delete d.borrador;
+      await idbTx("readwrite",st=>{for(const k in d)st.put(d[k],k)});location.reload()}},"Traer mis datos")));
+}
 
 /* ===== Respaldo ===== */
 function datosRespaldo(){
@@ -957,30 +999,42 @@ function reporteSheet(dia,auto){
 
 
 /* ===== Borrar datos =====
-   "Reiniciar demo" solo aparece mientras no hay nada real (ventas, clientes, productos propios o cambios de stock).
-   Con datos reales se cambia por "Borrar todos los datos": pide el PIN del dueño, escribir BORRAR y ofrece antes el respaldo. */
+   "Empezar de cero" está siempre en ⚙ para el dueño. Sin datos reales basta un toque (y el PIN si hay);
+   con datos reales pide el PIN, escribir BORRAR y ofrece antes el respaldo. */
 /* Las ventas de ejemplo no se guardan: se calculan al vuelo mientras el celular está en modo demo.
    "Quitar datos de ejemplo" marca negocio.sinEjemplos para siempre (sobrevive al recargar) y solo borra lo marcado ejemplo:true. */
 function conEjemplos(){return modoDemo()}
 function quitarEjemplos(){
   negocio.sinEjemplos=true;clientes=(clientes||[]).filter(c=>!c.ejemplo);pedidos=(pedidos||[]).filter(p=>!p.ejemplo);SAMPLE=null;
-  persist();closeSheet();refresh();toast("Datos de ejemplo quitados. Desde ahora solo ves tus ventas reales.")}
+  if(isDemo)newOrder();persist();closeSheet();refresh();toast("Datos de ejemplo quitados. Desde ahora solo ves tus ventas reales.")}
 function hayEjemplos(){return conEjemplos()||(clientes||[]).some(c=>c.ejemplo)||(pedidos||[]).some(p=>p.ejemplo)}
 function modoDemo(){return !negocio.sinEjemplos&&!history.length&&!(clientes||[]).some(c=>!c.ejemplo)&&!(pedidos||[]).some(p=>!p.ejemplo)&&!custom.length&&!Object.keys(overrides).length&&!proveedores.length&&!compras.length}
+/* "Empezar de cero": borra todo lo de este celular y deja la app vacía, sin ventas, clientes ni proforma de ejemplo.
+   Con "inventario vacío" tampoco quedan los productos de muestra. Solo el dueño; con datos reales pide además escribir BORRAR. */
+async function empezarDeCero(sinInventario){
+  await storeClear().catch(()=>{});
+  const n={sinEjemplos:true,limpio:!!sinInventario};
+  if(DB)await idbTx("readwrite",st=>st.put(n,"negocio")).catch(()=>{});else try{localStorage.setItem(LS("negocio"),JSON.stringify(n))}catch(e){}
+  location.reload();
+}
 function borrarTodoSheet(){
   openSheet(sh=>{
+    const real=!modoDemo(),conPin=!!(negocio.acceso&&negocio.acceso.pin);
     const pin=pinCampo("bt-pin","PIN del dueño"),txt=el("input",{id:"bt-txt",autocomplete:"off",autocapitalize:"characters",placeholder:"BORRAR"}),err=el("p",{class:"flag",role:"alert",hidden:true});
+    const vacio=el("input",{type:"checkbox",id:"bt-inv",checked:true});
     const go=el("button",{class:"btn danger block",id:"bt-go",disabled:true,onclick:()=>{
-      const r=tryPin(negocio.acceso.pin,pin.value);
-      if(r!==true){err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"PIN incorrecto";pin.value="";check();return}
-      go.disabled=true;go.textContent="Borrando…";storeClear().catch(()=>{}).then(()=>location.reload())}},"Borrar todo de este celular");
-    const check=()=>{go.disabled=!(txt.value.trim().toUpperCase()==="BORRAR"&&pin.value.length>=4)};
-    txt.addEventListener("input",check);pin.addEventListener("input",check);
-    put(sh,el("h3",null,"Borrar todos los datos"),
-      el("p",{class:"hint"},"Se borran de este celular "+history.length+" ventas, "+(clientes||[]).filter(c=>!c.ejemplo).length+" clientes, el inventario con sus cambios, los pedidos, la caja, los proveedores y sus compras, los vendedores y tu PIN. No se puede deshacer."),
-      el("p",{class:"hint"},negocio.ultimoRespaldo?"Tu último respaldo es del "+fechaCorta(dayKey(negocio.ultimoRespaldo))+". Descarga uno nuevo antes de borrar.":"Aún no descargaste ningún respaldo. Descárgalo antes de borrar."),
-      el("button",{class:"btn primary block",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo primero"),
-      el("label",{class:"field"},"PIN del dueño",pin),el("label",{class:"field"},"Escribe BORRAR para confirmar",txt),err,go,
+      if(conPin){const r=tryPin(negocio.acceso.pin,pin.value);
+        if(r!==true){err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"PIN incorrecto";pin.value="";check();return}}
+      go.disabled=true;go.textContent="Borrando…";empezarDeCero(vacio.checked)}},"Borrar todo y empezar de cero");
+    const check=()=>{go.disabled=!((!real||txt.value.trim().toUpperCase()==="BORRAR")&&(!conPin||pin.value.length>=4))};
+    txt.addEventListener("input",check);pin.addEventListener("input",check);check();
+    put(sh,el("h3",null,"Empezar de cero"),
+      el("p",{class:"hint"},real?"Se borran de este celular "+history.length+" ventas, "+(clientes||[]).filter(c=>!c.ejemplo).length+" clientes, el inventario con sus cambios, los pedidos, la caja, los proveedores y sus compras, los vendedores y tu PIN. No se puede deshacer."
+        :"Se borra todo lo de este celular: la proforma, las ventas, los clientes y los pedidos de ejemplo, y tus datos del negocio. La app vuelve a la bienvenida, vacía."),
+      el("label",{class:"toggle"},vacio," Dejar el inventario vacío (sin productos de muestra)"),
+      real?el("p",{class:"hint"},negocio.ultimoRespaldo?"Tu último respaldo es del "+fechaCorta(dayKey(negocio.ultimoRespaldo))+". Descarga uno nuevo antes de borrar.":"Aún no descargaste ningún respaldo. Descárgalo antes de borrar."):null,
+      real?el("button",{class:"btn primary block",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo primero"):null,
+      conPin?el("label",{class:"field"},"PIN del dueño",pin):null,real?el("label",{class:"field"},"Escribe BORRAR para confirmar",txt):null,err,go,
       el("button",{class:"btn block",onclick:configSheet},"Cancelar"));
     pin.dataset.nofocus="1";
   });
@@ -1025,7 +1079,7 @@ function crearDesdeLinea(l,editar){
   if(!editar&&l.precio!=null){const p=crearProducto({n:nombre,p:l.precio,syn:[norm(nombre)]});l.code=p.c;l.status="ok";renderOrder();toast("Producto creado: "+p.n+" a "+money(p.p)+". Stock sin contar.");return}
   openSheet(sh=>{
     const n=el("input",{id:"cp-n",value:nombre}),pr=el("input",{id:"cp-p",type:"number",step:"0.10",inputmode:"decimal",value:l.precio!=null?l.precio:""});
-    const cat=el("select",{id:"cp-cat"},...CATS.concat(["Otros"]).map(c=>el("option",{value:c,selected:c==="Otros"},c)));
+    const cat=catSelect("cp-cat","Otros");
     const u=el("select",{id:"cp-u"},...Object.keys(UNIDADES).map(k=>el("option",{value:k},UNIDADES[k])));
     put(sh,el("h3",null,"Crear producto"),el("p",{class:"hint"},"Se guarda en el inventario con stock \"sin contar\". Lo cuentas después con "+NOMBRES.conteo+"."),
       el("label",{class:"field"},"Nombre",n),el("div",{class:"grid2"},el("label",{class:"field"},"Precio (S/)",pr),el("label",{class:"field"},"Se vende por",u)),
@@ -1093,9 +1147,9 @@ function micBoton(fn){
   return el("button",{class:"btn primary block mic-sm",onclick:()=>{if(!voice){toast("Usa el micrófono del teclado en el cuadro de texto");return}voiceTarget=fn;if(listening)voice.stop();else voice.start()}},listening?"⏹ Escuchando… toca para terminar":"🎤 Dictar");
 }
 function cargaSheet(){
-  if(!cargaCat)cargaCat=CATS.includes(catSel)?catSel:CATS[0];
+  if(!cargaCat)cargaCat=catList().includes(catSel)?catSel:(catList()[0]||"Otros");
   openSheet(sh=>{
-    const cat=el("select",{id:"cg-cat"},...CATS.concat(["Otros"]).map(c=>el("option",{value:c,selected:c===cargaCat},c)));
+    const cat=catSelect("cg-cat",cargaCat);
     cat.addEventListener("change",()=>{cargaCat=cat.value});
     const t=el("input",{id:"cg-txt",placeholder:"40 tubos PVC de media a 3.50"});
     const go=()=>{if(t.value.trim()){cargaTexto(t.value);}};
@@ -1138,7 +1192,7 @@ function conteoTexto(text){
 function conteoSheet(cat){
   if(!isOwner()&&!negocio.conteoVend){toast("El dueño no activó el conteo para vendedores");return}
   if(cat){conteoCat=cat;conteoVals={}}
-  if(!conteoCat)conteoCat=CATS.includes(catSel)?catSel:(CATS.find(c=>inv.some(p=>p.cat===c&&sinContar(p)))||CATS[0]);
+  if(!conteoCat)conteoCat=catList().includes(catSel)?catSel:(catList().find(c=>inv.some(p=>p.cat===c&&sinContar(p)))||catList()[0]||"Otros");
   openSheet(sh=>{
     const cats=[...new Set(inv.filter(p=>p.u!=="m2").map(p=>p.cat))];
     const sel=el("select",{id:"ct-cat"},...cats.map(c=>{const sc=inv.filter(p=>p.cat===c&&sinContar(p)).length;return el("option",{value:c,selected:c===conteoCat},c+(sc?" ("+sc+" sin contar)":""))}));
@@ -1483,7 +1537,7 @@ function matchProduct(text){
   const q=tokens(text);
   if(!q.words.length&&!q.nums.length)return null;
   const ranked=inv.map(p=>({p,sc:score(p,q)})).sort((a,b)=>b.sc-a.sc);
-  const best=ranked[0],second=ranked[1]||{sc:-99};
+  const best=ranked[0]||{sc:-99,p:{}},second=ranked[1]||{sc:-99};
   let status="unknown";
   if((best.sc>=3.5&&best.sc-second.sc>=.5)||(best.sc>=1.5&&best.sc-second.sc>=1.5))status="ok";else if(best.sc>=1.5)status="check";
   return {code:status==="unknown"?null:best.p.c,status,cands:ranked.filter(r=>r.sc>=1).slice(0,4).map(r=>r.p.c)};
@@ -1851,6 +1905,7 @@ function registrarVenta(){
   negocio.siguiente++;persist();buildInv();
   toast(ent.on&&pagado<tot?"Pedido N° "+pad(n)+" registrado. Saldo "+money(tot-pagado)+" a la entrega.":"Venta N° "+pad(n)+" registrada. Stock actualizado.");
   newOrder();show("resumen");
+  if(metodo==="Yape"&&pagado>0)fotoYape({key:"v"+n,n,monto:pagado,cli:venta.cli,f:venta.f,por:venta.vendedor});
 }
 function newOrder(){const pg=$("#pago");if(pg)pg.value="Efectivo";order=[];isDemo=false;mayor=false;orderStart=null;cliente={id:null,nombre:"",cel:"",doc:"",promo:false};ent.on=false;ent.touched=false;ent.fecha=hoyISO(2);ent.pct=50;renderOrder()}
 $("#btn-new").addEventListener("click",()=>{newOrder();show("pedido")});
@@ -1865,7 +1920,7 @@ const lowLimit=p=>p.min!=null?p.min:(p.u==="unid"?15:10);
 function thumb(p,cls){const t=el("div",{class:cls||"thumb"});if(fotos[p.c])t.append(el("img",{src:fotos[p.c],alt:""}));else t.append(iconSvg(p.cat));return t}
 function renderCatbar(){
   const bar=$("#catbar");bar.textContent="";
-  const cats=["Todas"].concat(CATS,[...new Set(custom.map(p=>p.cat))].filter(c=>!CATS.includes(c)));
+  const cats=["Todas"].concat(catList(),inv.some(p=>p.cat==="Otros")?["Otros"]:[]);
   const nc=inv.filter(sinContar).length;if(nc)cats.splice(1,0,"Sin contar");else if(catSel==="Sin contar")catSel="Todas";
   cats.forEach(c=>bar.append(el("button",{class:"seg","aria-pressed":String(c===catSel),onclick:()=>{catSel=c;renderInv()}},c)));
 }
@@ -1877,7 +1932,7 @@ function renderInv(){
   let list=catSel==="Todas"?inv:catSel==="Sin contar"?inv.filter(sinContar):inv.filter(p=>p.cat===catSel);
   list=searchInv(q,list);
   const nc=inv.filter(sinContar).length;
-  $("#inv-count").textContent=list.length+" productos"+(nc&&catSel!=="Sin contar"?" · "+nc+" sin contar":"")+" · toca uno para ver su ficha"+(role!=="dueno"?" (solo lectura)":"");
+  $("#inv-count").textContent=!inv.length?(role==="dueno"?"Aún no hay productos. Agrégalos con + Producto, dictando con Inventario Express o importando tu Excel. También se crean solos al vender.":"Aún no hay productos. El dueño los agrega desde aquí."):list.length+" productos"+(nc&&catSel!=="Sin contar"?" · "+nc+" sin contar":"")+" · toca uno para ver su ficha"+(role!=="dueno"?" (solo lectura)":"");
   const puedeContar=isOwner()||!!negocio.conteoVend;
   $("#btn-carga").hidden=!isOwner();$("#btn-conteo").hidden=!puedeContar;$(".arranque").hidden=!isOwner()&&!puedeContar;
   const ord=$("#inv-ord").value;
@@ -1947,7 +2002,7 @@ $("#file-photo").addEventListener("change",e=>{
 function productForm(p,isNew){
   openSheet(sh=>{
     const f={n:el("input",{id:"pf-n",value:p.n||"",placeholder:"Ej. Bisagra recta 4 pulg"}),
-      cat:el("select",{id:"pf-cat"},...CATS.concat(["Otros"]).map(c=>el("option",{value:c,selected:c===p.cat},c))),
+      cat:catSelect("pf-cat",p.cat),
       tipo:el("input",{id:"pf-tipo",value:p.tipo||"",placeholder:"Ej. Cangrejo, Telescópica, Roller"}),
       u:el("select",{id:"pf-u"},...Object.keys(UNIDADES).map(u=>el("option",{value:u,selected:u===(p.u||"unid")},UNIDADES[u]))),
       p:el("input",{id:"pf-p",type:"number",step:"0.10",inputmode:"decimal",value:p.p!=null?p.p:""}),
@@ -1984,7 +2039,7 @@ function productForm(p,isNew){
   });
 }
 function editProduct(p){productForm(p,false)}
-$("#btn-newprod").addEventListener("click",()=>asOwner(()=>productForm({cat:CATS.includes(catSel)?catSel:"Otros",syn:[],ficha:{}},true)));
+$("#btn-newprod").addEventListener("click",()=>asOwner(()=>productForm({cat:catList().includes(catSel)?catSel:"Otros",syn:[],ficha:{}},true)));
 
 /* ===== Clientes y promociones ===== */
 let segSel="Todos";
@@ -2394,7 +2449,7 @@ function cobrarSaldo(p){
     const m=el("select",{id:"sal-m"},...["Efectivo","Yape","Plin","Tarjeta","Transferencia"].map(x=>el("option",null,x)));
     sh.append(el("h3",null,"Entregar pedido N° "+pad(p.n)),el("p",{class:"hint"},p.cli+" · Total "+money(p.total)+" · Inicial "+money(p.inicial)),
       el("div",{class:"money-row"},el("span",null,"Saldo a cobrar"),el("b",null,money(p.saldo))),el("label",{class:"field"},"Forma de pago",m),
-      el("button",{class:"btn primary block",onclick:()=>{p.estado="entregado";p.entregado=new Date().toISOString();cobros.push({f:p.entregado,monto:p.saldo,metodo:m.value,ref:"N° "+pad(p.n)+" saldo"});persist();closeSheet();renderResumen();toast("Pedido entregado y saldo cobrado")}},"Confirmar entrega y cobro"),
+      el("button",{class:"btn primary block",onclick:()=>{p.estado="entregado";p.entregado=new Date().toISOString();cobros.push({f:p.entregado,monto:p.saldo,metodo:m.value,ref:"N° "+pad(p.n)+" saldo"});persist();closeSheet();renderResumen();toast("Pedido entregado y saldo cobrado");if(m.value==="Yape"&&p.saldo>0)fotoYape({key:"s"+p.n,n:p.n,monto:p.saldo,cli:p.cli,f:p.entregado,por:quien()})}},"Confirmar entrega y cobro"),
       el("button",{class:"btn block",onclick:closeSheet},"Cancelar"));
   });
 }
@@ -2430,6 +2485,84 @@ $("#btn-pickcli").addEventListener("click",()=>{
 /* ===== Datos del negocio, seguridad y respaldo ===== */
 function renderBiz(){$("#biz-name").textContent=negocio.nombre;renderWho()}
 $("#btn-config").addEventListener("click",()=>asOwner(configSheet));
+/* ===== Color de la marca (desde ⚙) =====
+   Mismo cálculo que herramientas/generar.py: el color se oscurece si no se lee sobre blanco y se aclara para el modo oscuro. */
+const COLORES_MARCA=["#b0195a","#1f5fa8","#0f766e","#15803d","#b45309","#c2410c","#be123c","#7c3aed","#334155","#111827"];
+function paletaMarca(hex){
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hx=c=>"#"+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+  const mez=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+  const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+  const con=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
+  const W=[255,255,255],K=[26,16,22],SO=[34,28,36],FO=[22,18,26],base=rgb(hex);
+  let cl=base;while(con(cl,W)<3&&lum(cl)>.02)cl=mez(cl,[0,0,0],.08);
+  let os=base;while(con(os,SO)<4.5&&lum(os)<.9)os=mez(os,W,.08);
+  return {marca:hx(cl),tinta:con(W,cl)>=con(K,cl)?"#ffffff":hx(K),suave:hx(mez(cl,W,.88)),borde:hx(mez(cl,W,.82)),
+    marca_osc:hx(os),tinta_osc:con(K,os)>=con(W,os)?hx(K):"#ffffff",suave_osc:hx(mez(FO,base,.22)),rgb:cl.map(Math.round)};
+}
+function aplicarMarca(){
+  let st=document.getElementById("marca-app");
+  if(!negocio.color||!/^#[0-9a-f]{6}$/i.test(negocio.color)){if(st)st.remove();BRAND_RGB=[1,3,5].map(i=>parseInt(APP_CFG.marca.slice(i,i+2),16));
+    const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",APP_CFG.marca);return}
+  const c=paletaMarca(negocio.color);BRAND_RGB=c.rgb;
+  if(!st){st=document.createElement("style");st.id="marca-app";document.head.append(st)}
+  st.textContent=":root{--brand:"+c.marca+";--brand-ink:"+c.tinta+";--brand-soft:"+c.suave+"}.paper{--pk:"+c.marca+";border-color:"+c.borde+"}"+
+    "@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){--brand:"+c.marca_osc+";--brand-ink:"+c.tinta_osc+";--brand-soft:"+c.suave_osc+"}}"+
+    ":root[data-theme=\"dark\"]{--brand:"+c.marca_osc+";--brand-ink:"+c.tinta_osc+";--brand-soft:"+c.suave_osc+"}";
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",c.marca);
+}
+function seccionMarca(){
+  const actual=negocio.color||"";
+  const fila=el("div",{class:"chips",id:"cf-colores"});
+  const elegir=c=>{negocio.color=c;persist();aplicarMarca();refresh();closeSheet();configSheet();toast(c?"Color guardado":"Color original")};
+  COLORES_MARCA.forEach(c=>fila.append(el("button",{type:"button",class:"swatch","aria-label":"Color "+c,"aria-pressed":String(actual===c),style:"background:"+c,onclick:()=>elegir(c)})));
+  const otro=el("input",{type:"color",id:"cf-color",style:"width:44px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;background:none",value:actual||APP_CFG.marca,"aria-label":"Otro color"});
+  otro.addEventListener("change",()=>elegir(otro.value));
+  return el("div",null,el("div",{class:"eyebrow",style:"margin-top:6px"},"Color de tu marca"),
+    el("p",{class:"hint"},"Cambia el color de la app y de la proforma."),fila,
+    el("div",{class:"row",style:"margin-top:8px"},el("label",{class:"row",style:"gap:8px;font-weight:600"},otro,"Otro color"),
+      actual?el("button",{class:"btn ghost small",type:"button",onclick:()=>elegir("")},"Volver al color original"):null));
+}
+/* ===== Yape: foto del comprobante =====
+   Al registrar una venta (o cobrar un saldo) con Yape, la app pide la foto de la pantalla del Yape,
+   la guarda con la venta y abre "Compartir" con la foto y los datos para mandarla al grupo de WhatsApp.
+   WhatsApp no deja que una app envíe sola a un grupo: el vendedor elige el grupo y toca Enviar. */
+let comprobantes=load("comprobantes",{});
+function seccionYape(){
+  const on=el("input",{type:"checkbox",id:"cf-yape",checked:negocio.yapeFoto!==false});
+  const g=el("input",{id:"cf-yape-g",value:negocio.yapeGrupo||"",placeholder:"Ej. Ventas Yape"});
+  on.addEventListener("change",()=>{negocio.yapeFoto=on.checked;persist()});
+  g.addEventListener("change",()=>{negocio.yapeGrupo=g.value.trim();persist()});
+  return el("div",null,el("div",{class:"eyebrow",style:"margin-top:6px"},"Pagos con Yape"),
+    el("label",{class:"toggle"},on," Pedir foto del Yape al cobrar y enviarla al grupo"),
+    el("label",{class:"field"},"Nombre del grupo de WhatsApp (para recordarlo)",g));
+}
+function yapeTexto(v){return "✅ Yape recibido · "+negocio.nombre+"\nVenta N° "+pad(v.n)+" · "+money(v.monto)+(v.cli?"\nCliente: "+v.cli:"")+"\n"+new Date(v.f).toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+v.por}
+function fotoYape(v){
+  if(negocio.yapeFoto===false)return;
+  const inp=el("input",{type:"file",accept:"image/*",capture:"environment",id:"yape-cam",hidden:true});
+  let foto=null,file=null;
+  openSheet(sh=>{
+    const prev=el("div",{id:"yape-prev"}),enviar=el("button",{class:"btn wa block",id:"yape-enviar",hidden:true,onclick:async()=>{
+      const txt=yapeTexto(v);
+      try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});closeSheet();toast("Listo. Revisa que se envió al grupo.");return}}catch(e){if(e&&e.name==="AbortError")return}
+      // Sin "Compartir" con fotos (computadora o celular antiguo): se descarga la foto y se abre WhatsApp con el texto.
+      if(foto)saveFile("yape-"+pad(v.n)+".jpg",dataUrlBlob(foto));
+      window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");closeSheet()}},"Enviar al grupo de WhatsApp");
+    const tomar=el("button",{class:"btn primary block",id:"yape-tomar",onclick:()=>inp.click()},"📷 Tomar foto del Yape");
+    inp.addEventListener("change",()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+      const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+        const k=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+        cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);foto=cv.toDataURL("image/jpeg",.75);
+        file=new File([dataUrlBlob(foto)],"yape-"+pad(v.n)+".jpg",{type:"image/jpeg"});
+        comprobantes[v.key]=foto;save("comprobantes",comprobantes);
+        prev.textContent="";prev.append(el("img",{src:foto,alt:"Foto del Yape",style:"width:100%;max-height:40vh;object-fit:contain;border-radius:10px;border:1px solid var(--line)"}));
+        tomar.textContent="Tomar otra foto";tomar.className="btn block";enviar.hidden=false;enviar.focus()};im.src=r.result};r.readAsDataURL(f)});
+    put(sh,el("h3",null,"Foto del Yape"),
+      el("p",{class:"hint"},"Toma foto de la pantalla del Yape del cliente ("+money(v.monto)+"). Luego toca Enviar y elige el grupo"+(negocio.yapeGrupo?" «"+negocio.yapeGrupo+"»":"")+"."),
+      inp,prev,tomar,enviar,el("button",{class:"btn ghost block",onclick:closeSheet},"Ahora no"));
+  });
+}
+function dataUrlBlob(d){const [h,b]=d.split(","),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5,h.indexOf(";"))})}
 function configSheet(){
   openSheet(sh=>{
     const f={nombre:el("input",{id:"cf-n",value:negocio.nombre}),ruc:el("input",{id:"cf-r",value:negocio.ruc,inputmode:"numeric"}),direccion:el("input",{id:"cf-d",value:negocio.direccion}),celular:el("input",{id:"cf-c",value:negocio.celular,inputmode:"tel"}),celReporte:el("input",{id:"cf-wr",value:negocio.celReporte||"",inputmode:"tel",placeholder:"Ej. 987654321"}),siguiente:el("input",{id:"cf-s",type:"number",value:negocio.siguiente}),dueno:el("input",{id:"cf-du",value:negocio.dueno})};
@@ -2438,19 +2571,20 @@ function configSheet(){
         negocio.logo?el("img",{src:negocio.logo,alt:"Logo actual",style:"width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px"}):el("span",{class:"hint",style:"margin:0"},"Sin logo"),
         el("button",{class:"btn",type:"button",onclick:()=>$("#file-logo").click()},negocio.logo?"Cambiar":"Subir logo"),
         negocio.logo?el("button",{class:"btn ghost",type:"button",onclick:()=>{negocio.logo="";persist();loadLogo();closeSheet();configSheet();refresh();toast("Logo quitado")}},"Quitar"):null)),
+      seccionMarca(),
       el("label",{class:"field"},"Nombre del negocio",f.nombre),el("div",{class:"grid2"},el("label",{class:"field"},"RUC",f.ruc),el("label",{class:"field"},"Siguiente N° de proforma",f.siguiente)),el("label",{class:"field"},"Dirección o rubro",f.direccion),el("label",{class:"field"},"Celular",f.celular),
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Quiénes usan la app"),el("label",{class:"field"},"Nombre del dueño",f.dueno),el("label",{class:"field"},"WhatsApp para el reporte diario (tu número)",f.celReporte),
       el("button",{class:"btn primary block",onclick:()=>{
         for(const k in f)negocio[k]=k==="siguiente"?Math.max(1,parseInt(f[k].value)||1):f[k].value.trim();
         if(!negocio.nombre)negocio.nombre="Mi Negocio";if(!negocio.dueno)negocio.dueno="Dueño";
         persist();renderBiz();closeSheet();refresh();toast("Datos guardados")}},"Guardar"),
-      seccionAcceso(),
+      seccionAcceso(),seccionYape(),
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Respaldo"),
       el("p",{class:"hint"},"Descarga una copia de inventario, fotos, clientes, ventas y pedidos. Guárdala en Google Drive o envíatela por WhatsApp."),
       el("div",{class:"grid2"},el("button",{class:"btn",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo"),el("button",{class:"btn",onclick:()=>$("#file-backup").click()},"Restaurar respaldo")),
       ...[hayEjemplos()?el("button",{class:"btn ghost block",id:"cf-ejemplos",onclick:quitarEjemplos},"Quitar datos de ejemplo (ventas, clientes y pedidos)"):null,
-      modoDemo()?el("button",{class:"btn ghost block",id:"cf-reset",onclick:()=>{if(sh.querySelector("#cf-confirm")){storeClear().catch(()=>{}).then(()=>location.reload())}else sh.append(el("p",{class:"flag",id:"cf-confirm"},"Aún no hay ventas ni clientes reales. Toca otra vez para volver a empezar."))}},"Reiniciar demo")
-        :el("button",{class:"btn ghost block danger-txt",id:"cf-borrar",onclick:borrarTodoSheet},"Borrar todos los datos")].filter(Boolean),
+      el("button",{class:"btn ghost block danger-txt",id:"cf-borrar",onclick:borrarTodoSheet},"Empezar de cero (borrar todo)")].filter(Boolean),
+      el("p",{class:"hint",style:"text-align:center"},"Versión "+APP_VERSION),
       el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
     f.nombre.dataset.nofocus="1";
   });
@@ -2512,6 +2646,7 @@ async function initVoice(){
 
 /* ===== Datos de ejemplo la primera vez ===== */
 function seed(){
+  if(negocio.sinEjemplos||esLimpio()){if(!clientes)clientes=[];if(!pedidos)pedidos=[];persist();return}
   const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString()};
   if(!clientes){clientes=[
     {id:"ej1",nombre:"Carpintería Ríos",cel:"999 000 101",doc:"",tipo:"Carpintero",promo:true,notas:"Compra rieles cada semana",compras:14,gastado:2380,ultima:d(3),ejemplo:true},
@@ -2524,8 +2659,9 @@ function seed(){
 }
 
 /* ===== Inicio ===== */
+function ajustarPista(){if(esLimpio())$("#inv-q").placeholder="Buscar producto o código";const h=$("#mic-hint");if(h&&esLimpio()&&!inv.length)h.textContent="Dicta como hablas, por ejemplo: “tres cajas de clavos de 2 pulgadas a 8 soles”. Si el producto no existe, la app te ofrece crearlo."}
 function loadDemo(){order=parseOrder(EJEMPLO);isDemo=true;orderStart=null;renderOrder()}
-buildInv();seed();loadLogo();renderBiz();if(loadDraft())renderOrder();else loadDemo();renderPendientes();initVoice();showGate();programarAviso();
+buildInv();seed();aplicarMarca();loadLogo();renderBiz();if(loadDraft())renderOrder();else if(modoDemo()&&!esLimpio())loadDemo();else renderOrder();ajustarPista();renderPendientes();initVoice();showGate();programarAviso();
 
 /* ===== App instalada (PWA) ===== */
 if("serviceWorker" in navigator){const regSW=f=>document.readyState==="complete"?f():window.addEventListener("load",f);regSW(()=>{navigator.serviceWorker.register("sw.js").then(reg=>{
