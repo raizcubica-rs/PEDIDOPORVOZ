@@ -1,5 +1,5 @@
 // Service worker: guarda la app y sus librerías para que abra sin internet.
-const CACHE="pedido-por-voz-v8-2026-12-01";
+const CACHE="pedido-por-voz-v9-2026-12-01";
 // Las apps de cada negocio viven en n/<negocio>/ con su propio service worker y su propia copia.
 const NEGOCIOS=new URL("n/",self.registration.scope).href;
 const CORE=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","logo-proforma.png",

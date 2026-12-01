@@ -78,6 +78,9 @@ body.gated{overflow:hidden}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;box-sizing:border-box;text-align:center}
 a.btn.primary{color:var(--brand-ink)}
 .sheet>*{flex-shrink:0}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.danger-txt{color:var(--danger)}
 .rep-card{display:flex;flex-direction:column;gap:10px}
 .rep-txt{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:.92rem;max-height:46vh;overflow:auto;margin:10px 0}
 .who{background:transparent;border:none;color:inherit;padding:0;font-size:.82rem;opacity:.92;text-decoration:underline;text-underline-offset:3px}
@@ -893,6 +896,29 @@ function reporteSheet(dia,auto){
   });
 }
 
+
+/* ===== Borrar datos =====
+   "Reiniciar demo" solo aparece mientras no hay nada real (ventas, clientes, productos propios o cambios de stock).
+   Con datos reales se cambia por "Borrar todos los datos": pide el PIN del dueño, escribir BORRAR y ofrece antes el respaldo. */
+function modoDemo(){return !history.length&&!(clientes||[]).some(c=>!c.ejemplo)&&!(pedidos||[]).some(p=>!p.ejemplo)&&!custom.length&&!Object.keys(overrides).length}
+function borrarTodoSheet(){
+  openSheet(sh=>{
+    const pin=pinCampo("bt-pin","PIN del dueño"),txt=el("input",{id:"bt-txt",autocomplete:"off",autocapitalize:"characters",placeholder:"BORRAR"}),err=el("p",{class:"flag",role:"alert",hidden:true});
+    const go=el("button",{class:"btn danger block",id:"bt-go",disabled:true,onclick:()=>{
+      const r=tryPin(negocio.acceso.pin,pin.value);
+      if(r!==true){err.hidden=false;err.textContent=r==="espera"?"Muchos intentos. Espera 30 segundos.":"PIN incorrecto";pin.value="";check();return}
+      go.disabled=true;go.textContent="Borrando…";storeClear().catch(()=>{}).then(()=>location.reload())}},"Borrar todo de este celular");
+    const check=()=>{go.disabled=!(txt.value.trim().toUpperCase()==="BORRAR"&&pin.value.length>=4)};
+    txt.addEventListener("input",check);pin.addEventListener("input",check);
+    put(sh,el("h3",null,"Borrar todos los datos"),
+      el("p",{class:"hint"},"Se borran de este celular "+history.length+" ventas, "+(clientes||[]).filter(c=>!c.ejemplo).length+" clientes, el inventario con sus cambios, los pedidos, la caja, los vendedores y tu PIN. No se puede deshacer."),
+      el("p",{class:"hint"},negocio.ultimoRespaldo?"Tu último respaldo es del "+fechaCorta(dayKey(negocio.ultimoRespaldo))+". Descarga uno nuevo antes de borrar.":"Aún no descargaste ningún respaldo. Descárgalo antes de borrar."),
+      el("button",{class:"btn primary block",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo primero"),
+      el("label",{class:"field"},"PIN del dueño",pin),el("label",{class:"field"},"Escribe BORRAR para confirmar",txt),err,go,
+      el("button",{class:"btn block",onclick:configSheet},"Cancelar"));
+    pin.dataset.nofocus="1";
+  });
+}
 /* ===== Resumen del vendedor: solo sus ventas de hoy ===== */
 function renderMine(){
   const box=$("#mine");if(!box)return;box.textContent="";if(isOwner())return;
@@ -1878,8 +1904,9 @@ function configSheet(){
       el("div",{class:"eyebrow",style:"margin-top:6px"},"Respaldo"),
       el("p",{class:"hint"},"Descarga una copia de inventario, fotos, clientes, ventas y pedidos. Guárdala en Google Drive o envíatela por WhatsApp."),
       el("div",{class:"grid2"},el("button",{class:"btn",onclick:()=>{descargarRespaldo();toast("Respaldo descargado")}},"Descargar respaldo"),el("button",{class:"btn",onclick:()=>$("#file-backup").click()},"Restaurar respaldo")),
-      el("button",{class:"btn ghost block",onclick:()=>{clientes=clientes.filter(c=>!c.ejemplo);pedidos=pedidos.filter(p=>!p.ejemplo);persist();closeSheet();refresh();toast("Datos de ejemplo borrados")}},"Borrar clientes y pedidos de ejemplo"),
-      el("button",{class:"btn ghost block",onclick:()=>{if(sh.querySelector("#cf-confirm")){storeClear().catch(()=>{}).then(()=>location.reload())}else sh.append(el("p",{class:"flag",id:"cf-confirm"},"Toca otra vez para borrar todo y empezar de cero."))}},"Reiniciar demo"),
+      ...[(clientes||[]).some(c=>c.ejemplo)||(pedidos||[]).some(p=>p.ejemplo)?el("button",{class:"btn ghost block",onclick:()=>{clientes=clientes.filter(c=>!c.ejemplo);pedidos=pedidos.filter(p=>!p.ejemplo);persist();closeSheet();refresh();toast("Datos de ejemplo borrados")}},"Borrar clientes y pedidos de ejemplo"):null,
+      modoDemo()?el("button",{class:"btn ghost block",id:"cf-reset",onclick:()=>{if(sh.querySelector("#cf-confirm")){storeClear().catch(()=>{}).then(()=>location.reload())}else sh.append(el("p",{class:"flag",id:"cf-confirm"},"Aún no hay ventas ni clientes reales. Toca otra vez para volver a empezar."))}},"Reiniciar demo")
+        :el("button",{class:"btn ghost block danger-txt",id:"cf-borrar",onclick:borrarTodoSheet},"Borrar todos los datos")].filter(Boolean),
       el("button",{class:"btn block",onclick:closeSheet},"Cerrar"));
     f.nombre.dataset.nofocus="1";
   });
