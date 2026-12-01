@@ -326,9 +326,15 @@ dl.ficha dd{margin:0;font-weight:600}
 /* ===== Almacenamiento en el celular =====
    Los datos van en IndexedDB (espacio de cientos de MB), no en localStorage (tope ~5 MB, que se llenaba
    con unos meses de ventas o unas 250 fotos). Al abrir se cargan a memoria y luego arranca la app. */
+/* ===== Configuración del negocio =====
+   La app de la raíz usa estos valores. herramientas/generar.py reemplaza el bloque entre CFG
+   para crear la app de cada negocio (n/<negocio>/) con su nombre, colores, logo e inventario. */
+const APP_CFG=/*CFG*/{"slug":"","db":"pedido-por-voz","marca":"#b0195a"}/*/CFG*/;
+// Cada negocio guarda sus datos aparte: otra base en el celular y otras claves de respaldo.
+const LS=k=>(APP_CFG.slug?APP_CFG.slug+":":"")+k;
 const STORE_KEYS=["negocio","inv-over","inv-custom","fotos","ventas","cobros","clientes","pedidos","campanas","cajas","borrador"];
 let STORE={},DB=null,dirty=new Set(),flushing=null;
-function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open("pedido-por-voz",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(APP_CFG.db,1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function idbTx(mode,fn){return new Promise((res,rej)=>{const tx=DB.transaction("kv",mode);const st=tx.objectStore("kv");const out=fn(st);tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})}
 async function storeBoot(){
   try{
@@ -336,9 +342,9 @@ async function storeBoot(){
     const got={};await idbTx("readonly",st=>STORE_KEYS.forEach(k=>{const r=st.get(k);r.onsuccess=()=>{if(r.result!==undefined)got[k]=r.result}}));
     STORE=got;
     // Primera vez con esta versión: pasar lo que había en localStorage
-    if(!Object.keys(got).length){const old={};STORE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)old[k]=JSON.parse(v)}catch(e){}});
+    if(!Object.keys(got).length&&!APP_CFG.slug){const old={};STORE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)old[k]=JSON.parse(v)}catch(e){}});
       if(Object.keys(old).length){await idbTx("readwrite",st=>{for(const k in old)st.put(old[k],k)});STORE=old;STORE_KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}})}}
-  }catch(e){DB=null;STORE={};STORE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)STORE[k]=JSON.parse(v)}catch(_){}})}
+  }catch(e){DB=null;STORE={};STORE_KEYS.forEach(k=>{try{const v=localStorage.getItem(LS(k));if(v!=null)STORE[k]=JSON.parse(v)}catch(_){}})}
 }
 function flushStore(){
   if(!DB||!dirty.size)return flushing||Promise.resolve(true);
@@ -347,13 +353,14 @@ function flushStore(){
     toast(e&&e.name==="QuotaExceededError"?"El celular se quedó sin espacio. Libera espacio y descarga un respaldo.":"No se pudo guardar en este celular. Descarga un respaldo.");return false});
   flushing=p;return p;
 }
-async function storeClear(){if(DB)await idbTx("readwrite",st=>st.clear());STORE_KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}})}
+async function storeClear(){if(DB)await idbTx("readwrite",st=>st.clear());STORE_KEYS.forEach(k=>{try{localStorage.removeItem(LS(k))}catch(e){}})}
 addEventListener("pagehide",()=>flushStore());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushStore()});
 storeBoot().then(()=>{const s=document.createElement("script");s.textContent=document.getElementById("app-src").textContent;document.body.append(s)});
 </script>
 <script type="text/x-app" id="app-src">
 /* ===== Datos del negocio (se cambian desde el engranaje) ===== */
+const BRAND_RGB=[1,3,5].map(i=>parseInt(APP_CFG.marca.slice(i,i+2),16));
 const NEGOCIO_DEFAULT = {
   nombre: "Mi Negocio de Accesorios",
   ruc: "",
@@ -363,7 +370,8 @@ const NEGOCIO_DEFAULT = {
   dueno: "Dueño",
   ayudante: "Ayudante",
   pin: "",
-  logo: "logo-proforma.png"
+  logo: "logo-proforma.png",
+  ...(APP_CFG.negocio||{})
 };
 
 /* ===== Íconos de referencia por categoría ===== */
@@ -385,7 +393,7 @@ const ICONS={
 function iconSvg(cat){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",ICONS[cat]||ICONS.Otros);s.append(p);return s}
 
 /* ===== Inventario base: [código, categoría, tipo, nombre, unidad, precio, stock, sinónimos, precio real de proforma] ===== */
-const BASE = [
+const BASE = APP_CFG.inventario || [
  ["BIS-010","Bisagras","Recta","Bisagra recta 3 pulg","unid",4.50,120,"bisagra recta|recta de 3|bisagra de 3",1],
  ["BIS-011","Bisagras","Cangrejo","Bisagra cangrejo normal (interior)","unid",2.50,300,"bisagra normal|cangrejo normal|bisagra interior|cangrejo",1],
  ["BIS-001","Bisagras","Cangrejo","Bisagra cangrejo recta 35 mm","unid",1.50,300,"cangrejo recta",0],
@@ -447,13 +455,16 @@ const CATS=["Bisagras","Correderas","Pistones","Soportes","Tornillos","Pernos y 
 const UNIDADES={unid:"unidad",par:"par",ciento:"ciento",caja:"caja",plancha:"plancha",metro:"metro",juego:"juego",m2:"m²"};
 const FICHA_CAMPOS=[["medida","Medida"],["material","Material"],["acabado","Acabado o color"],["marca","Marca"],["proveedor","Proveedor"],["costo","Precio de compra (S/)"],["notas","Notas técnicas"]];
 
-const EJEMPLO = "cinco bisagras rectas de tres pulgadas, un pistón de 60, dos bisagras normales, tres pares de correderas de 45, una caja de tornillo 4 por 50, cuatro soportes cromados, un ciento de tornillo 3.5 por 15 y una plancha de tapa tornillo capri";
+const EJEMPLO = APP_CFG.ejemplo || "cinco bisagras rectas de tres pulgadas, un pistón de 60, dos bisagras normales, tres pares de correderas de 45, una caja de tornillo 4 por 50, cuatro soportes cromados, un ciento de tornillo 3.5 por 15 y una plancha de tapa tornillo capri";
 
 /* ===== Almacenamiento local (solo en este celular) ===== */
 function load(k,d){const v=STORE[k];return v===undefined||v===null?d:v}
-function save(k,v){STORE[k]=v;if(!DB){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function save(k,v){STORE[k]=v;if(!DB){try{localStorage.setItem(LS(k),JSON.stringify(v));return true}catch(e){return false}}
   if(!dirty.size)queueMicrotask(flushStore);dirty.add(k);return true}
 let negocio=Object.assign({},NEGOCIO_DEFAULT,load("negocio",{}));
+// Si cambiaste un dato en negocios/<negocio>/negocio.json, gana sobre lo guardado en el celular.
+// Lo que el dueño cambie luego desde ⚙ se respeta hasta que vuelvas a cambiar ese mismo dato.
+if(APP_CFG.negocio){const antes=negocio._cfg||{};for(const k in APP_CFG.negocio)if(antes[k]!==APP_CFG.negocio[k])negocio[k]=APP_CFG.negocio[k];negocio._cfg=Object.assign({},APP_CFG.negocio)}
 let overrides=load("inv-over",{});
 let custom=load("inv-custom",[]);
 let fotos=load("fotos",{});
@@ -815,7 +826,7 @@ $("#btn-copy")&&$("#btn-copy").addEventListener("click",()=>{
 });
 function buildPdf(){
   const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a5"});
-  const W=148,M=10,pk=[176,25,90];let y=14;
+  const W=148,M=10,pk=BRAND_RGB;let y=14;
   const lg=logoDataUrl(),tx=lg?M+26:M,tw=lg?62:88;
   if(lg){try{const r=Math.min(24/logoImg.naturalWidth,24/logoImg.naturalHeight);doc.addImage(lg,"JPEG",M,7,logoImg.naturalWidth*r,logoImg.naturalHeight*r)}catch(e){}}
   doc.setTextColor(...pk);doc.setFont("helvetica","bold");doc.setFontSize(lg?12:14);
@@ -1227,7 +1238,7 @@ $("#btn-cli-xlsx").addEventListener("click",()=>{
 $("#btn-cli-pdf").addEventListener("click",()=>{
   if(!window.jspdf){toast("No se pudo cargar el generador de PDF");return}
   const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a4",orientation:"landscape"});
-  const pk=[176,25,90],cols=[["Nombre",62],["Celular",30],["DNI / RUC",28],["Tipo",28],["Compras",20],["Total S/",28],["Última",26],["Promos",18],["Notas",37]];
+  const pk=BRAND_RGB,cols=[["Nombre",62],["Celular",30],["DNI / RUC",28],["Tipo",28],["Compras",20],["Total S/",28],["Última",26],["Promos",18],["Notas",37]];
   const head=y=>{doc.setFillColor(...pk);doc.rect(10,y,277,8,"F");doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(9);let x=12;cols.forEach(([h,w])=>{doc.text(h,x,y+5.5);x+=w});doc.setFont("helvetica","normal");doc.setTextColor(30);return y+8};
   doc.setTextColor(...pk);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text(negocio.nombre+" · Clientes",10,14);doc.setFontSize(9);doc.setTextColor(90);doc.setFont("helvetica","normal");doc.text("Generado el "+fechaCorta(hoyISO(0))+" · "+clientes.length+" clientes",10,20);
   let y=head(26);
@@ -1336,7 +1347,7 @@ function previewImport(rows,src,isPdf){
 /* ===== Proforma como imagen ===== */
 function wrapText(ctx,text,maxW){const words=String(text).split(" "),lines=[];let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);return lines}
 function drawProforma(){
-  const W=1080,P=56,pk="#b0195a",ink="#2a1f26",mut="#6d5a64";
+  const W=1080,P=56,pk=APP_CFG.marca,ink="#2a1f26",mut="#6d5a64";
   const F=(w,s,c)=>w+" "+s+"px "+(c?"'Barlow Condensed',":"")+"Barlow, Arial, sans-serif";
   const cv=document.createElement("canvas"),ctx=cv.getContext("2d");
   ctx.font=F(400,30);
@@ -1552,11 +1563,11 @@ if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().t
 let installEvt=null;
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;
-  try{if(localStorage.getItem("pv-no-install"))return}catch(_){}
+  try{if(localStorage.getItem(LS("pv-no-install")))return}catch(_){}
   if(standalone()||document.querySelector(".install-bar"))return;
   const bar=el("div",{class:"install-bar"},el("p",{},"Instala la app en este teléfono para abrirla con un toque, sin internet."),
     el("button",{onclick:async()=>{bar.remove();if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null}},"Instalar"),
-    el("button",{class:"x","aria-label":"Ahora no",onclick:()=>{bar.remove();try{localStorage.setItem("pv-no-install","1")}catch(_){}}},"✕"));
+    el("button",{class:"x","aria-label":"Ahora no",onclick:()=>{bar.remove();try{localStorage.setItem(LS("pv-no-install"),"1")}catch(_){}}},"✕"));
   document.body.append(bar)});
 window.addEventListener("appinstalled",()=>{const b=document.querySelector(".install-bar");b&&b.remove();toast("App instalada. Búscala en tu pantalla de inicio.")});
 </script>
