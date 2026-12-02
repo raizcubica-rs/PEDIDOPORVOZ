@@ -1490,7 +1490,8 @@ function waLink(cel,txt){return "https://wa.me/"+celWa(cel)+"?text="+encodeURICo
 const UNI={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,cien:100,doscientos:200,trescientos:300,quinientos:500};
 const DEC={treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90};
 const ONES="(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)";
-const STOP=new Set("de del la el los las para con y a en que tipo color mm cm pulg pulgada pulgadas metro metros m m2 n kg ml unid unidad unidades quiero dame deme necesito ponme pon agrega agregale anota tambien senor por favor porfa mas otro otra medida ancho alto".split(" "));
+const STOP=new Set(("de del la el los las para con y a en que tipo color mm cm pulg pulgada pulgadas metro metros m m2 n kg ml unid unidad unidades quiero dame deme necesito ponme pon agrega agregale anota tambien senor por favor porfa mas otro otra medida ancho alto"+
+  " porfavor porfis xfa nomas no si ya bueno buena buenos buenas este esta ese esa eso oye joven amigo caserito casero casera maestro jefe senora senorita unos unas algun alguna al le lo me se mi su tu hay tiene tienes tienen vende venden cuanto cuesta sale dejame traeme llevo voy va numero nro num milimetro milimetros mm2 onza onzas oz watt watts vatio vatios w kilo kilos litro litros").split(" "));
 const UNIT_RE=/^(pares|par|cientos|ciento|cajas|caja|planchas|plancha|unidades|unidad|metros|metro|docenas|docena|juegos|juego|bolsas|bolsa)\b\s*(de\s+)?/;
 function numerize(t){
   t=t.replace(/media docena/g,"6");
@@ -1507,16 +1508,21 @@ function numerize(t){
   // "uno veinte por uno ochenta" = 1.20 x 1.80
   t=t.replace(/\b(\d)\s+(\d{2})(?=\s*(?:por|x|×)\s)/g,"$1.$2");
   t=t.replace(/((?:por|x|×)\s+)(\d)\s+(\d{2})(?![\d.])/g,"$1$2.$3");
+  t=t.replace(/\b(un|1)\s+cuarto\b/g,"1/4").replace(/\b(3)\s+cuartos\b/g,"3/4").replace(/\b(un|1|3|5|7)\s+octavos?\b/g,(m,a)=>(a==="un"?1:a)+"/8");
+  // "tubo de media" = 1/2 (no toca "media curva", "media docena" ni "y media")
+  t=t.replace(/\bmedia(?=\s*(?:$|[,;.]|pulgadas?\b|por\b|x\b|y\b|e\b|a\b|en\b|\d))/g,"1/2");
+  // "4 1/2" = 4.5 (así "cuatro y medio" y "4 1/2" son la misma medida)
+  t=t.replace(/\b(\d+)\s+(\d)\/(\d{1,2})\b/g,(m,a,b,c)=>+c>+b?String(Math.round((+a+b/c)*1000)/1000):m);
   t=t.replace(/(\d+(?:\.\d+)?)\s*(?:por|x|×)\s*(\d+(?:\.\d+)?)/g,"$1x$2");
-  t=t.replace(/\b(un|1)\s+cuarto\b/g,"1/4").replace(/\b(3)\s+octavos\b/g,"3/8").replace(/\b(3)\s+cuartos\b/g,"3/4");
   return t;
 }
-function stem(w){return w.length>4?w.replace(/s$/,"").replace(/e$/,""):w}
+// Raíz para comparar: sin plural ni género ("tuercas" = "tuerca", "negra" = "negro"); "tees" = "tee"
+function stem(w){if(w.length<=3)return w;w=w.replace(/s$/,"");return w.length>4?w.replace(/e$/,"").replace(/(.{4})[ao]$/,"$1"):w}
 function tokens(s){
   const words=[],nums=[];
   norm(s).replace(/[^a-z0-9./x ]+/g," ").split(/\s+/).forEach(w=>{
     if(!w)return;
-    if(/^\d+(\.\d+)?x\d+(\.\d+)?$/.test(w)){w.split("x").forEach(n=>nums.push(String(+n)));return}
+    if(/^[\d./]+x[\d./]+$/.test(w)&&w.split("x").every(n=>/^\d+(\.\d+)?$|^\d+\/\d+$/.test(n))){w.split("x").forEach(n=>nums.push(n.includes("/")?n:String(+n)));return}
     if(/^\d+\/\d+$/.test(w)){nums.push(w);return}
     if(/^\d+(\.\d+)?$/.test(w)){nums.push(String(+w));return}
     w=w.replace(/[./]/g,"");
@@ -1536,10 +1542,12 @@ function score(p,q){
   let sc=0;
   q.words.forEach(w=>{
     if(p._marca&&p._marca.has(w))sc+=2.5;else if(p._name.has(w))sc+=2;else if(p._syn.has(w))sc+=1.5;else if(p._cat.has(w)||p._tipo.has(w))sc+=1;
-    else if(w.length>=4&&[...p._name,...p._syn].some(x=>x.length>=4&&(x.startsWith(w.slice(0,4)))))sc+=.8;
+    else if(w.length>=4&&[...p._name,...p._syn].some(x=>casi(w,x)))sc+=.8;
+    else if(w.length>=4&&[...p._name,...p._syn].some(x=>x.length>=4&&(x.startsWith(w.slice(0,4)))))sc+=.3;
   });
   if(p.u!=="m2")q.nums.forEach(n=>{sc+=p._nums.has(n)?3:-4});
   p._synPh.forEach(ph=>{if(ph.words.length>=2&&ph.words.every(w=>q.words.includes(w))&&ph.nums.every(n=>q.nums.includes(n)))sc+=2});
+  p._base=sc;
   [...p._name].forEach(w=>{if(!q.words.includes(w)&&!p._cat.has(w))sc-=.5});
   return sc;
 }
@@ -1551,16 +1559,41 @@ function byCodeText(text){
   for(const w of cand){const k=codeKey(w);if(k.length<4)continue;const p=inv.find(x=>codeKey(x.c)===k);if(p)return p}
   return null;
 }
+// ¿La palabra dicha está en el producto? (nombre, sinónimos, marca o tipo; o casi igual: "autorroscante" ~ "autorroscantes")
+function pref(a,b){let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i}
+function casi(w,x){const k=pref(w,x),m=Math.min(w.length,x.length);return k>=m&&k>=4||k>=5&&k>=.75*m}
+// La categoría no cuenta: "tuerca" no es un perno aunque estén en "Pernos y tuercas"
+function tiene(p,w){
+  if(p._name.has(w)||p._syn.has(w)||p._marca.has(w)||p._tipo.has(w))return true;
+  return w.length>=4&&[...p._name,...p._syn].some(x=>casi(w,x));
+}
 function matchProduct(text){
   const pc=byCodeText(text);
   if(pc)return {code:pc.c,status:"ok",cands:[pc.c]};
   const q=tokens(text);
   if(!q.words.length&&!q.nums.length)return null;
-  const ranked=inv.map(p=>({p,sc:score(p,q)})).sort((a,b)=>b.sc-a.sc);
-  const best=ranked[0]||{sc:-99,p:{}},second=ranked[1]||{sc:-99};
+  const ranked=inv.map(p=>({p,sc:score(p,q),base:p._base})).sort((a,b)=>b.sc-a.sc);
+  const best=ranked[0]||{sc:-99,base:-99,p:{}},second=ranked[1]||{sc:-99};
+  // Lo que se dijo cuenta para el puntaje (base); las palabras del nombre que no se dijeron solo desempatan.
+  // Así "un martillo" encuentra "Martillo de uña 16 oz mango fibra" si es el único martillo.
+  const gap=Math.max(best.sc-second.sc,best.base-Math.max(-99,...ranked.slice(1).map(r=>r.base)));
   let status="unknown";
-  if((best.sc>=3.5&&best.sc-second.sc>=.5)||(best.sc>=1.5&&best.sc-second.sc>=1.5))status="ok";else if(best.sc>=1.5)status="check";
-  return {code:status==="unknown"?null:best.p.c,status,cands:ranked.filter(r=>r.sc>=1).slice(0,4).map(r=>r.p.c)};
+  if((best.base>=3.5&&gap>=.5)||(best.base>=1.5&&gap>=1.5))status="ok";else if(best.base>=1.5)status="check";
+  const cands=ranked.filter(r=>r.sc>=1).slice(0,4).map(r=>r.p.c);
+  // Lo dicho que el producto no tiene ("pico de loro" contra "alicate universal", otra medida, otra marca)
+  // no se anota en silencio: queda en amarillo.
+  const p=best.p;
+  if(status!=="unknown"&&p._name){
+    const marcas=new Set();inv.forEach(x=>x._marca&&x._marca.forEach(m=>marcas.add(m)));
+    const extra=q.words.filter(w=>w.length>=3&&!tiene(p,w));
+    const otraMarca=extra.some(w=>marcas.has(w));
+    const otraMedida=p.u!=="m2"&&q.nums.some(n=>!p._nums.has(n));
+    // El producto tiene palabras que no se dijeron (ej. "universal"): con palabras de más, es otro producto
+    const falta=[...p._name].some(w=>w.length>=3&&!p._cat.has(w)&&!q.words.some(x=>x===w||pref(x,w)>=5));
+    if(otraMarca||otraMedida||(extra.length&&falta))status="unknown";
+    else if(extra.length)status="check";
+  }
+  return {code:status==="unknown"?null:best.p.c,status,cands};
 }
 function parseOrder(raw){
   let t=numerize(norm(raw));

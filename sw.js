@@ -1,5 +1,5 @@
 // Service worker: guarda la app y sus librerías para que abra sin internet.
-const CACHE="pedido-por-voz-v18-2026-12-02";
+const CACHE="pedido-por-voz-v19-2026-12-02";
 // Las apps de cada negocio viven en n/<negocio>/ con su propio service worker y su propia copia.
 const NEGOCIOS=new URL("n/",self.registration.scope).href;
 // La app de prospección (crm/) tiene su propio service worker.
