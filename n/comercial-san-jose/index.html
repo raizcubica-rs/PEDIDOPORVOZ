@@ -2301,14 +2301,15 @@ $("#btn-import").addEventListener("click",()=>asOwner(()=>{
 }));
 function num(v){if(typeof v==="number")return v;const m=String(v==null?"":v).replace(/s\/\.?/i,"").replace(",",".").match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN}
 function unitKey(u){u=norm(u||"");if(!u)return"unid";if(/m2|m²|metro cuadrado/.test(u))return"m2";if(/par/.test(u))return"par";if(/cient/.test(u))return"ciento";if(/caja/.test(u))return"caja";if(/plancha/.test(u))return"plancha";if(/juego/.test(u))return"juego";if(/metro|^m$|^ml$/.test(u))return"metro";return"unid"}
+function hdrKey(h){h=norm(String(h==null?"":h)).trim();if(!h)return"";
+  if(/codigo|^cod\b|sku/.test(h))return"code";if(/costo|compra/.test(h))return"costo";if(/mayor.*desde|desde/.test(h))return"md";if(/mayor/.test(h))return"pm";if(/se vende|vende por/.test(h))return"unit";if(/precio|p\.?\s*unit|venta|pvp/.test(h))return"price";if(/stock|cant|existencia/.test(h))return"stock";if(/categ|familia|linea/.test(h))return"cat";if(/tipo|subcat/.test(h))return"tipo";if(/unidad|^u\.?m/.test(h))return"unit";if(/otros nombres|sinonim|alias/.test(h))return"syn";if(/medida/.test(h))return"medida";if(/material/.test(h))return"material";if(/marca/.test(h))return"marca";if(/proveedor/.test(h))return"proveedor";if(/producto|nombre|descrip|articulo/.test(h))return"name";return""}
 async function parseXlsx(file){
   await loadLib("xlsx");
   const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:"array"});
   const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
   let hi=data.findIndex(r=>r.some(c=>/producto|nombre|descrip|articulo/i.test(norm(String(c)))));
   let col={};
-  if(hi>=0)data[hi].forEach((h,i)=>{h=norm(String(h));const set=k=>{if(col[k]==null)col[k]=i};
-    if(/codigo|^cod\b|sku/.test(h))set("code");else if(/costo|compra/.test(h))set("costo");else if(/mayor.*desde|desde/.test(h))set("md");else if(/mayor/.test(h))set("pm");else if(/precio|p\.?\s*unit|venta|pvp/.test(h))set("price");else if(/stock|cant|existencia/.test(h))set("stock");else if(/categ|familia|linea/.test(h))set("cat");else if(/tipo|subcat/.test(h))set("tipo");else if(/unidad|^u\.?m/.test(h))set("unit");else if(/otros nombres|sinonim|alias/.test(h))set("syn");else if(/medida/.test(h))set("medida");else if(/material/.test(h))set("material");else if(/marca/.test(h))set("marca");else if(/proveedor/.test(h))set("proveedor");else if(/producto|nombre|descrip|articulo/.test(h))set("name")});
+  if(hi>=0)data[hi].forEach((h,i)=>{const k=hdrKey(h);if(k&&col[k]==null)col[k]=i});
   else{hi=-1;col={name:0,price:1,stock:2}}
   if(col.name==null||col.price==null)return[];
   const g=(r,k)=>col[k]!=null?String(r[col[k]]==null?"":r[col[k]]).trim():"";
@@ -2318,13 +2319,29 @@ async function parsePdf(file){
   await loadLib("pdfjs");
   pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_WORKER;
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
-  const lines=[];
+  const pages=[];
   for(let i=1;i<=Math.min(doc.numPages,30);i++){
     const tc=await (await doc.getPage(i)).getTextContent();const rows={};
-    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});
-    Object.keys(rows).sort((a,b)=>b-a).forEach(y=>lines.push(rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(it=>it.str.trim()).join(" ")));
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push({s:it.str.trim(),x:it.transform[4],w:it.width||0})});
+    pages.push(Object.keys(rows).sort((a,b)=>b-a).map(y=>rows[y].sort((a,b)=>a.x-b.x)));
   }
-  return lines.map(parsePdfLine).filter(Boolean);
+  return parsePdfPages(pages);
+}
+/* Si el PDF es una tabla con encabezados (Código, Producto, Categoría, Precio…), lee cada columna por su posición; si no, lee línea por línea */
+function parsePdfPages(pages){
+  const out=[];let cols=null;
+  pages.forEach(lines=>lines.forEach(items=>{
+    const keys=items.map(it=>hdrKey(it.s));
+    if(keys.includes("name")&&keys.includes("price")){cols=items.map((it,i)=>({k:keys[i],x:it.x})).filter(c=>c.k).sort((a,b)=>a.x-b.x);return}
+    if(!cols){const r=parsePdfLine(items.map(it=>it.s).join(" "));if(r)out.push(r);return}
+    const v={};
+    items.forEach(it=>{let best=0;cols.forEach((c,i)=>{if(it.x>=c.x-6)best=i});const k=cols[best].k;v[k]=v[k]?v[k]+" "+it.s:it.s});
+    const price=num(v.price);
+    if(!v.name||!(price>0)||!/[a-z]{3}/i.test(v.name))return;
+    out.push({code:v.code||"",name:v.name,price,pm:v.pm?num(v.pm):NaN,md:v.md?num(v.md):NaN,stock:v.stock!=null&&v.stock!==""?num(v.stock):null,cat:v.cat||"",tipo:v.tipo||"",unit:v.unit||"",syn:v.syn||"",
+      ficha:{medida:v.medida||"",material:v.material||"",marca:v.marca||"",proveedor:v.proveedor||"",costo:v.costo||""}});
+  }));
+  return out;
 }
 function parsePdfLine(t){
   t=t.replace(/\s+/g," ").trim();

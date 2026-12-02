@@ -50,6 +50,9 @@ button{cursor:pointer}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--brand);color:var(--brand-ink)}
 header.top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
 .biz{flex:1;min-width:0}
+.app-mark{width:34px;height:34px;border-radius:9px;flex:none;display:block}
+.gate-logo.app-logo{padding:0;border:0;background:none}
+.app-by{display:block;font-size:.72rem;opacity:.85;font-weight:600;letter-spacing:.02em}
 .biz b{display:block;font-family:var(--f-display);font-size:1.3rem;letter-spacing:.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 body.vend .own{display:none!important}
 body:not(.vend) .vend-only{display:none!important}
@@ -444,7 +447,8 @@ storeBoot().then(()=>{const s=document.createElement("script");s.textContent=doc
 </script>
 <script type="text/x-app" id="app-src">
 /* ===== Datos del negocio (se cambian desde el engranaje) ===== */
-const APP_VERSION="2026.12.02";
+const APP_VERSION=APP_CFG.version||"2026.12.02";
+const APP_MARCA=APP_CFG.app||null; // nombre y logo de la app genérica (ej. Stockia.pe)
 let BRAND_RGB=[1,3,5].map(i=>parseInt(APP_CFG.marca.slice(i,i+2),16));
 const NEGOCIO_DEFAULT = {
   nombre: "Mi Negocio de Accesorios",
@@ -667,7 +671,7 @@ function gateCard(){
   const card=el("div",{class:"gate-card"});gateEl.append(card);document.body.append(gateEl);return card;
 }
 function gateTop(card,sub){
-  put(card,el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
+  put(card,el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):APP_MARCA?el("img",{class:"gate-logo app-logo",src:APP_MARCA.logo,alt:APP_MARCA.nombre}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
 }
 const inicial=s=>(String(s).trim()[0]||"?").toUpperCase();
 function gateWho(nombre,detalle,owner,onclick){
@@ -728,7 +732,7 @@ function bienvenida(paso){
   if(paso===1){
     const card=gateCard();pasos(card,1);gateTop(card);
     const n=el("input",{id:"bv-n",value:negocio.nombre}),d=el("input",{id:"bv-d",value:negocio.dueno==="Dueño"?"":negocio.dueno,placeholder:"Ej. Carlos"});
-    put(card,el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a Pedido por Voz"),
+    put(card,el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a "+(APP_MARCA?APP_MARCA.nombre:"Pedido por Voz")),
       el("p",{class:"hint"},legado?"Ahora cada persona entra con su nombre. Con tu PIN de dueño, nadie más ve tus ventas y costos ni cambia tus precios. Tus datos se quedan igual.":"En 3 pasos dejas la app lista: tus datos, tu PIN de dueño y tu código de recuperación."),
       el("label",{class:"field"},"Nombre del negocio",n),el("label",{class:"field"},"Tu nombre (dueño)",d),
       el("button",{class:"btn primary block",onclick:()=>{negocio.nombre=n.value.trim()||negocio.nombre;negocio.dueno=d.value.trim()||"Dueño";save("negocio",negocio);renderBiz();bienvenida(2)}},"Siguiente"));
@@ -927,7 +931,7 @@ function textoReporte(dia){
   if(d.pend.length){const s=d.pend.reduce((a,p)=>a+(p.saldo||0),0);L.push("");L.push("📦 "+d.pend.length+" pedido"+(d.pend.length>1?"s":"")+" por entregar"+(s>0?" · saldo por cobrar "+money(s):""))}
   const cs=consejos(d);
   if(cs.length){L.push("");L.push("💡 *Consejos*");cs.forEach((c,i)=>L.push((i+1)+". "+c))}
-  L.push("");L.push("_Pedido por Voz_");
+  L.push("");L.push("_"+(APP_MARCA?APP_MARCA.nombre:"Pedido por Voz")+"_");
   return L.join("\n");
 }
 
@@ -2297,14 +2301,15 @@ $("#btn-import").addEventListener("click",()=>asOwner(()=>{
 }));
 function num(v){if(typeof v==="number")return v;const m=String(v==null?"":v).replace(/s\/\.?/i,"").replace(",",".").match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN}
 function unitKey(u){u=norm(u||"");if(!u)return"unid";if(/m2|m²|metro cuadrado/.test(u))return"m2";if(/par/.test(u))return"par";if(/cient/.test(u))return"ciento";if(/caja/.test(u))return"caja";if(/plancha/.test(u))return"plancha";if(/juego/.test(u))return"juego";if(/metro|^m$|^ml$/.test(u))return"metro";return"unid"}
+function hdrKey(h){h=norm(String(h==null?"":h)).trim();if(!h)return"";
+  if(/codigo|^cod\b|sku/.test(h))return"code";if(/costo|compra/.test(h))return"costo";if(/mayor.*desde|desde/.test(h))return"md";if(/mayor/.test(h))return"pm";if(/se vende|vende por/.test(h))return"unit";if(/precio|p\.?\s*unit|venta|pvp/.test(h))return"price";if(/stock|cant|existencia/.test(h))return"stock";if(/categ|familia|linea/.test(h))return"cat";if(/tipo|subcat/.test(h))return"tipo";if(/unidad|^u\.?m/.test(h))return"unit";if(/otros nombres|sinonim|alias/.test(h))return"syn";if(/medida/.test(h))return"medida";if(/material/.test(h))return"material";if(/marca/.test(h))return"marca";if(/proveedor/.test(h))return"proveedor";if(/producto|nombre|descrip|articulo/.test(h))return"name";return""}
 async function parseXlsx(file){
   await loadLib("xlsx");
   const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:"array"});
   const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
   let hi=data.findIndex(r=>r.some(c=>/producto|nombre|descrip|articulo/i.test(norm(String(c)))));
   let col={};
-  if(hi>=0)data[hi].forEach((h,i)=>{h=norm(String(h));const set=k=>{if(col[k]==null)col[k]=i};
-    if(/codigo|^cod\b|sku/.test(h))set("code");else if(/costo|compra/.test(h))set("costo");else if(/mayor.*desde|desde/.test(h))set("md");else if(/mayor/.test(h))set("pm");else if(/precio|p\.?\s*unit|venta|pvp/.test(h))set("price");else if(/stock|cant|existencia/.test(h))set("stock");else if(/categ|familia|linea/.test(h))set("cat");else if(/tipo|subcat/.test(h))set("tipo");else if(/unidad|^u\.?m/.test(h))set("unit");else if(/otros nombres|sinonim|alias/.test(h))set("syn");else if(/medida/.test(h))set("medida");else if(/material/.test(h))set("material");else if(/marca/.test(h))set("marca");else if(/proveedor/.test(h))set("proveedor");else if(/producto|nombre|descrip|articulo/.test(h))set("name")});
+  if(hi>=0)data[hi].forEach((h,i)=>{const k=hdrKey(h);if(k&&col[k]==null)col[k]=i});
   else{hi=-1;col={name:0,price:1,stock:2}}
   if(col.name==null||col.price==null)return[];
   const g=(r,k)=>col[k]!=null?String(r[col[k]]==null?"":r[col[k]]).trim():"";
@@ -2314,13 +2319,29 @@ async function parsePdf(file){
   await loadLib("pdfjs");
   pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_WORKER;
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
-  const lines=[];
+  const pages=[];
   for(let i=1;i<=Math.min(doc.numPages,30);i++){
     const tc=await (await doc.getPage(i)).getTextContent();const rows={};
-    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});
-    Object.keys(rows).sort((a,b)=>b-a).forEach(y=>lines.push(rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(it=>it.str.trim()).join(" ")));
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push({s:it.str.trim(),x:it.transform[4],w:it.width||0})});
+    pages.push(Object.keys(rows).sort((a,b)=>b-a).map(y=>rows[y].sort((a,b)=>a.x-b.x)));
   }
-  return lines.map(parsePdfLine).filter(Boolean);
+  return parsePdfPages(pages);
+}
+/* Si el PDF es una tabla con encabezados (Código, Producto, Categoría, Precio…), lee cada columna por su posición; si no, lee línea por línea */
+function parsePdfPages(pages){
+  const out=[];let cols=null;
+  pages.forEach(lines=>lines.forEach(items=>{
+    const keys=items.map(it=>hdrKey(it.s));
+    if(keys.includes("name")&&keys.includes("price")){cols=items.map((it,i)=>({k:keys[i],x:it.x})).filter(c=>c.k).sort((a,b)=>a.x-b.x);return}
+    if(!cols){const r=parsePdfLine(items.map(it=>it.s).join(" "));if(r)out.push(r);return}
+    const v={};
+    items.forEach(it=>{let best=0;cols.forEach((c,i)=>{if(it.x>=c.x-6)best=i});const k=cols[best].k;v[k]=v[k]?v[k]+" "+it.s:it.s});
+    const price=num(v.price);
+    if(!v.name||!(price>0)||!/[a-z]{3}/i.test(v.name))return;
+    out.push({code:v.code||"",name:v.name,price,pm:v.pm?num(v.pm):NaN,md:v.md?num(v.md):NaN,stock:v.stock!=null&&v.stock!==""?num(v.stock):null,cat:v.cat||"",tipo:v.tipo||"",unit:v.unit||"",syn:v.syn||"",
+      ficha:{medida:v.medida||"",material:v.material||"",marca:v.marca||"",proveedor:v.proveedor||"",costo:v.costo||""}});
+  }));
+  return out;
 }
 function parsePdfLine(t){
   t=t.replace(/\s+/g," ").trim();
@@ -2484,6 +2505,8 @@ $("#btn-pickcli").addEventListener("click",()=>{
 
 /* ===== Datos del negocio, seguridad y respaldo ===== */
 function renderBiz(){$("#biz-name").textContent=negocio.nombre;renderWho()}
+if(APP_MARCA){const w=document.querySelector("header.top .wrap");if(w&&!w.querySelector(".app-mark"))w.prepend(el("img",{class:"app-mark",src:APP_MARCA.logo,alt:APP_MARCA.nombre}));
+  const b=document.querySelector("header.top .biz");if(b&&!b.querySelector(".app-by"))b.prepend(el("span",{class:"app-by"},APP_MARCA.nombre))}
 $("#btn-config").addEventListener("click",()=>asOwner(configSheet));
 /* ===== Color de la marca (desde ⚙) =====
    Mismo cálculo que herramientas/generar.py: el color se oscurece si no se lee sobre blanco y se aclara para el modo oscuro. */
