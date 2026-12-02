@@ -1,18 +1,35 @@
 {
   "nombre": "Mi Ferretería",
-  "nombre_app": "Stockia 24h",
-  "nombre_instalada": "Stockia 24h",
+  "nombre_app": "Stockia.pe",
+  "nombre_instalada": "Stockia.pe",
   "color": "#12b07e",
   "marca_app": "Stockia.pe",
   "direccion": "Ferretería y materiales de construcción",
   "frase_ejemplo": "diez pernos hexagonales de 3/8 por 2, dos cientos de tuercas de 3/8, cuatro tubos de desagüe de 4, cinco cintas teflón, un pegamento PVC, una wincha de 5 metros y un galón de pintura látex blanco",
-  "version": "2026.12.02.p2",
+  "version": "2026.12.02.p3",
   "prueba": {
     "horas": 24,
     "wa": "51925463731",
-    "regular": 300,
-    "precio": 150,
-    "promo": "Promo Cyber Diciembre · hasta el 31/12",
-    "mensual": "Mensualidad desde S/ 70 los 3 primeros meses (plan Básico S/ 100)."
+    "paquetes": [
+      {
+        "meses": 3,
+        "precio": 149.9,
+        "renovacion": 69.9
+      },
+      {
+        "meses": 6,
+        "precio": 219.9,
+        "renovacion": 129.9
+      },
+      {
+        "meses": 12,
+        "precio": 319.9,
+        "renovacion": 249.9
+      }
+    ],
+    "licencia": {
+      "x": "l_4aCmDcxTS0hbjgKXQaRkopByun0JObjvxRQoY14sk",
+      "y": "kn2Uu7D-fELib83aovti8lm6SZNa9fzbWKHZ-becF0w"
+    }
   }
 }
