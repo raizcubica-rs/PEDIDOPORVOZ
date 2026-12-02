@@ -34,7 +34,7 @@ El negocio no necesita contar ni cargar su inventario antes de empezar:
 
 **Datos de ejemplo:** un celular nuevo muestra ventas, clientes y un pedido de ejemplo (marcados “Ventas de ejemplo”). El dueño los quita con “Quitar” en Resumen o en ⚙ → “Quitar datos de ejemplo”; desde ahí la app queda solo con datos reales, aunque se cierre, Nunca toca ventas ni clientes reales.
 
-**App limpia para clientes nuevos:** `https://raizcubica-rs.github.io/pedidoporvoz/n/app/` se instala con un ícono genérico (micrófono) y arranca vacía: sin inventario de muestra, sin proforma, ventas ni clientes de ejemplo. El dueño pone su nombre, logo y color en ⚙. **Empezar de cero** (⚙, solo dueño) borra todo el celular y deja la app vacía; con datos reales pide el PIN y escribir BORRAR.
+**App limpia para clientes nuevos (Stockia.pe):** `https://raizcubica-rs.github.io/PEDIDOPORVOZ/n/app/` se instala como **Stockia.pe**, con su logo y arranca vacía: sin inventario de muestra, sin proforma, ventas ni clientes de ejemplo. El dueño pone su nombre, logo y color en ⚙. **Empezar de cero** (⚙, solo dueño) borra todo el celular y deja la app vacía; con datos reales pide el PIN y escribir BORRAR.
 
 **Yape:** al registrar una venta o cobrar un saldo con Yape, la app pide la foto de la pantalla del Yape, la guarda y abre Compartir con la foto y los datos para enviarla al grupo de WhatsApp (WhatsApp no deja enviar solo a un grupo: se elige el grupo y se toca Enviar). Se apaga en ⚙.
 

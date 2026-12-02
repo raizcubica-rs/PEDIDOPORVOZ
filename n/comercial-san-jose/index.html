@@ -50,6 +50,9 @@ button{cursor:pointer}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--brand);color:var(--brand-ink)}
 header.top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
 .biz{flex:1;min-width:0}
+.app-mark{width:34px;height:34px;border-radius:9px;flex:none;display:block}
+.gate-logo.app-logo{padding:0;border:0;background:none}
+.app-by{display:block;font-size:.72rem;opacity:.85;font-weight:600;letter-spacing:.02em}
 .biz b{display:block;font-family:var(--f-display);font-size:1.3rem;letter-spacing:.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 body.vend .own{display:none!important}
 body:not(.vend) .vend-only{display:none!important}
@@ -444,7 +447,8 @@ storeBoot().then(()=>{const s=document.createElement("script");s.textContent=doc
 </script>
 <script type="text/x-app" id="app-src">
 /* ===== Datos del negocio (se cambian desde el engranaje) ===== */
-const APP_VERSION="2026.12.02";
+const APP_VERSION=APP_CFG.version||"2026.12.02";
+const APP_MARCA=APP_CFG.app||null; // nombre y logo de la app genérica (ej. Stockia.pe)
 let BRAND_RGB=[1,3,5].map(i=>parseInt(APP_CFG.marca.slice(i,i+2),16));
 const NEGOCIO_DEFAULT = {
   nombre: "Mi Negocio de Accesorios",
@@ -667,7 +671,7 @@ function gateCard(){
   const card=el("div",{class:"gate-card"});gateEl.append(card);document.body.append(gateEl);return card;
 }
 function gateTop(card,sub){
-  put(card,el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
+  put(card,el("div",{class:"gate-top"},negocio.logo?el("img",{class:"gate-logo",src:negocio.logo,alt:""}):APP_MARCA?el("img",{class:"gate-logo app-logo",src:APP_MARCA.logo,alt:APP_MARCA.nombre}):null,el("div",{class:"gate-biz"},negocio.nombre),sub?el("p",{class:"hint"},sub):null));
 }
 const inicial=s=>(String(s).trim()[0]||"?").toUpperCase();
 function gateWho(nombre,detalle,owner,onclick){
@@ -728,7 +732,7 @@ function bienvenida(paso){
   if(paso===1){
     const card=gateCard();pasos(card,1);gateTop(card);
     const n=el("input",{id:"bv-n",value:negocio.nombre}),d=el("input",{id:"bv-d",value:negocio.dueno==="Dueño"?"":negocio.dueno,placeholder:"Ej. Carlos"});
-    put(card,el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a Pedido por Voz"),
+    put(card,el("h3",{class:"gate-h"},legado?"Protege tu negocio":"Bienvenido a "+(APP_MARCA?APP_MARCA.nombre:"Pedido por Voz")),
       el("p",{class:"hint"},legado?"Ahora cada persona entra con su nombre. Con tu PIN de dueño, nadie más ve tus ventas y costos ni cambia tus precios. Tus datos se quedan igual.":"En 3 pasos dejas la app lista: tus datos, tu PIN de dueño y tu código de recuperación."),
       el("label",{class:"field"},"Nombre del negocio",n),el("label",{class:"field"},"Tu nombre (dueño)",d),
       el("button",{class:"btn primary block",onclick:()=>{negocio.nombre=n.value.trim()||negocio.nombre;negocio.dueno=d.value.trim()||"Dueño";save("negocio",negocio);renderBiz();bienvenida(2)}},"Siguiente"));
@@ -927,7 +931,7 @@ function textoReporte(dia){
   if(d.pend.length){const s=d.pend.reduce((a,p)=>a+(p.saldo||0),0);L.push("");L.push("📦 "+d.pend.length+" pedido"+(d.pend.length>1?"s":"")+" por entregar"+(s>0?" · saldo por cobrar "+money(s):""))}
   const cs=consejos(d);
   if(cs.length){L.push("");L.push("💡 *Consejos*");cs.forEach((c,i)=>L.push((i+1)+". "+c))}
-  L.push("");L.push("_Pedido por Voz_");
+  L.push("");L.push("_"+(APP_MARCA?APP_MARCA.nombre:"Pedido por Voz")+"_");
   return L.join("\n");
 }
 
@@ -2484,6 +2488,8 @@ $("#btn-pickcli").addEventListener("click",()=>{
 
 /* ===== Datos del negocio, seguridad y respaldo ===== */
 function renderBiz(){$("#biz-name").textContent=negocio.nombre;renderWho()}
+if(APP_MARCA){const w=document.querySelector("header.top .wrap");if(w&&!w.querySelector(".app-mark"))w.prepend(el("img",{class:"app-mark",src:APP_MARCA.logo,alt:APP_MARCA.nombre}));
+  const b=document.querySelector("header.top .biz");if(b&&!b.querySelector(".app-by"))b.prepend(el("span",{class:"app-by"},APP_MARCA.nombre))}
 $("#btn-config").addEventListener("click",()=>asOwner(configSheet));
 /* ===== Color de la marca (desde ⚙) =====
    Mismo cálculo que herramientas/generar.py: el color se oscurece si no se lee sobre blanco y se aclara para el modo oscuro. */
