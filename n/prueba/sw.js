@@ -1,6 +1,6 @@
 // Service worker de un negocio (lo genera herramientas/generar.py; no editar en n/).
 // Solo toca su propia copia: otros negocios del mismo sitio tienen la suya.
-const CACHE="ppv-prueba-507e240017";
+const CACHE="ppv-prueba-6e734540d0";
 const CORE=["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "logo-proforma.png", "../../vendor/jspdf.umd.min.js", "../../vendor/xlsx.full.min.js", "../../vendor/pdf.min.js", "../../vendor/pdf.worker.min.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k.startsWith("ppv-prueba-")).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
