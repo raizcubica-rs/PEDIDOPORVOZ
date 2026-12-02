@@ -59,10 +59,12 @@ Borra su carpeta en `negocios/` y corre el generador: también borra `n/<negocio
 
 - `horas`: duración (24).
 - `wa`: WhatsApp para activar, con 51 delante (`51925463731`).
-- `regular`, `precio`, `promo`, `mensual`: lo que muestra la pantalla final.
-- `nombre_instalada`: nombre bajo el ícono (`Stockia 24h`), para no confundirla con la app activada.
+- `regular`, `precio`, `promo`: instalación que muestra la pantalla de activación (solo la primera vez).
+- `planes` (id, nombre, mes) y `terminos` (meses, dscto %): planes y descuentos. Deben coincidir con `crm/licencias.html`.
+- `licencia`: clave pública (x, y) con la que la app comprueba los códigos. Cambiarla invalida todas las licencias.
+- `nombre_instalada`: nombre bajo el ícono (`Stockia.pe`).
 
-Al terminar la promo, cambia `precio`/`promo` y vuelve a generar. El dueño activa abriendo `n/app/` (o su app propia) en el mismo celular y tocando **Traer mis datos**.
+Al terminar la promo, cambia `precio`/`promo` y vuelve a generar. El dueño activa pegando la licencia en la misma app (ver README). También puede pasar sus datos a `n/app/` o a su app propia con **Traer mis datos**.
 
 ## La app de la raíz
 

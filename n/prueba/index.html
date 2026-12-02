@@ -129,6 +129,14 @@ textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius
 .prueba-precio b{font-family:var(--f-display);font-size:2.2rem;color:var(--brand);line-height:1}
 .prueba-precio p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
 .prueba-wa{text-decoration:none;text-align:center;font-size:1.05rem}
+.lic-h{font-size:1rem;margin-top:4px}
+.lic-opc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lic-opc .seg{display:flex;flex-direction:column;align-items:center;gap:2px;white-space:normal;border-radius:12px;padding:8px 4px;min-height:56px}
+.lic-opc .seg small{font-weight:500;color:var(--muted);font-size:.75rem}
+.lic-opc .seg[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.lic-cel{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;font-size:.9rem}
+.lic-cel b{font-family:ui-monospace,monospace;font-size:1.25rem;letter-spacing:.06em}
+#lic-code{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:ui-monospace,monospace;font-size:.85rem;background:var(--surface);word-break:break-all}
 .banner{background:var(--brand-soft);border-radius:10px;padding:10px 12px;font-size:.92rem;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 
 /* Líneas del pedido */
@@ -428,7 +436,7 @@ dl.ficha dd{margin:0;font-weight:600}
 /* ===== Configuración del negocio =====
    La app de la raíz usa estos valores. herramientas/generar.py reemplaza el bloque entre CFG
    para crear la app de cada negocio (n/<negocio>/) con su nombre, colores, logo e inventario. */
-const APP_CFG=/*CFG*/{"slug":"prueba","db":"pedido-por-voz--prueba","marca":"#11a274","negocio":{"nombre":"Mi Ferretería","logo":"","direccion":"Ferretería y materiales de construcción"},"app":{"nombre":"Stockia.pe","logo":"icons/icon-192.png"},"prueba":{"horas":24,"wa":"51925463731","regular":300,"precio":150,"promo":"Promo Cyber Diciembre · hasta el 31/12","mensual":"Mensualidad desde S/ 70 los 3 primeros meses (plan Básico S/ 100)."},"version":"2026.12.02.p2","inventario":[{"pm":15.0,"md":5.0,"c":"PER-001","cat":"Pernos y tuercas","tipo":"Hexagonal","n":"Perno hexagonal 1/4 x 1\" zincado","u":"ciento","p":18.0,"s":40,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":0.6,"md":50.0,"c":"PER-002","cat":"Pernos y tuercas","tipo":"Hexagonal","n":"Perno hexagonal 3/8 x 2\" zincado","u":"unid","p":0.8,"s":600,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":1.8,"md":25.0,"c":"PER-003","cat":"Pernos y tuercas","tipo":"Hexagonal","n":"Perno hexagonal 1/2 x 3\" grado 5","u":"unid","p":2.2,"s":250,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":0.9,"md":50.0,"c":"PER-004","cat":"Pernos y tuercas","tipo":"Coche","n":"Perno coche 3/8 x 3\" zincado","u":"unid","p":1.1,"s":320,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":10.0,"md":5.0,"c":"PER-005","cat":"Pernos y tuercas","tipo":"Tuerca","n":"Tuerca hexagonal 3/8\" zincada","u":"ciento","p":12.0,"s":35,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":19.0,"md":5.0,"c":"PER-006","cat":"Pernos y tuercas","tipo":"Tuerca","n":"Tuerca hexagonal 1/2\" zincada","u":"ciento","p":22.0,"s":20,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":5.0,"md":5.0,"c":"PER-007","cat":"Pernos y tuercas","tipo":"Arandela","n":"Arandela plana 3/8\" zincada","u":"ciento","p":6.0,"s":45,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":5.5,"md":10.0,"c":"PER-008","cat":"Pernos y tuercas","tipo":"Varilla","n":"Varilla roscada 3/8\" x 1 m","u":"unid","p":6.5,"s":80,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":3.8,"md":10.0,"c":"TOR-001","cat":"Tornillos","tipo":"Drywall","n":"Tornillo drywall punta fina 6 x 1\"","u":"ciento","p":4.5,"s":120,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":6.0,"md":10.0,"c":"TOR-002","cat":"Tornillos","tipo":"Autorroscante","n":"Tornillo autorroscante 8 x 3/4\"","u":"ciento","p":7.0,"s":90,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":7.2,"md":10.0,"c":"TOR-003","cat":"Tornillos","tipo":"Madera","n":"Tornillo para madera 8 x 1 1/2\"","u":"ciento","p":8.5,"s":75,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":24.0,"md":5.0,"c":"TOR-004","cat":"Tornillos","tipo":"Techo","n":"Tornillo autoperforante techo 12 x 2\"","u":"ciento","p":28.0,"s":30,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":7.5,"md":10.0,"c":"TOR-005","cat":"Tornillos","tipo":"Tarugo","n":"Tarugo plástico 1/4\" con tornillo","u":"ciento","p":9.0,"s":60,"syn":[],"real":true,"ficha":{"marca":"Tecnopor"}},{"pm":1.5,"md":25.0,"c":"TOR-006","cat":"Tornillos","tipo":"Anclaje","n":"Perno de expansión 3/8 x 3\"","u":"unid","p":1.8,"s":200,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":5.8,"md":10.0,"c":"CLA-001","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo para madera 2\" (caja 1 kg)","u":"caja","p":6.5,"s":70,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":5.8,"md":10.0,"c":"CLA-002","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo para madera 3\" (caja 1 kg)","u":"caja","p":6.5,"s":85,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":8.0,"md":10.0,"c":"CLA-003","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo de calamina 2 1/2\" (caja 1 kg)","u":"caja","p":9.0,"s":40,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":7.0,"md":5.0,"c":"CLA-004","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo de acero 2\" (caja x 100)","u":"caja","p":8.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":6.5,"md":10.0,"c":"CLA-005","cat":"Clavos y alambres","tipo":"Alambre","n":"Alambre negro N° 16 (rollo 1 kg)","u":"unid","p":7.5,"s":60,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":3.8,"md":12.0,"c":"BIS-001","cat":"Bisagras","tipo":"Capuchina","n":"Bisagra capuchina 3 x 3\" acero","u":"par","p":4.5,"s":150,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":8.2,"md":12.0,"c":"BIS-002","cat":"Bisagras","tipo":"Capuchina","n":"Bisagra capuchina 4 x 4\" bronceada","u":"par","p":9.5,"s":80,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":2.4,"md":20.0,"c":"BIS-003","cat":"Bisagras","tipo":"Cangrejo","n":"Bisagra cangrejo recta 35 mm","u":"par","p":3.0,"s":200,"syn":[],"real":true,"ficha":{"marca":"Hettich"}},{"pm":7.5,"md":20.0,"c":"BIS-004","cat":"Bisagras","tipo":"Cangrejo","n":"Bisagra cangrejo cierre lento","u":"par","p":9.0,"s":90,"syn":[],"real":true,"ficha":{"marca":"Hettich"}},{"pm":10.0,"md":10.0,"c":"BIS-005","cat":"Bisagras","tipo":"Piano","n":"Bisagra tipo piano 1 1/2\" x 1 m","u":"unid","p":12.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":2.8,"md":20.0,"c":"BIS-006","cat":"Bisagras","tipo":"Soldar","n":"Bisagra de soldar 5/8\" (pomela)","u":"par","p":3.5,"s":110,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":8.9,"md":10.0,"c":"TUB-001","cat":"Tubos y conexiones","tipo":"Agua","n":"Tubo PVC agua fría 1/2\" x 5 m","u":"unid","p":9.8,"s":60,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":13.0,"md":10.0,"c":"TUB-002","cat":"Tubos y conexiones","tipo":"Agua","n":"Tubo PVC agua fría 3/4\" x 5 m","u":"unid","p":14.5,"s":45,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":9.8,"md":10.0,"c":"TUB-003","cat":"Tubos y conexiones","tipo":"Desagüe","n":"Tubo PVC desagüe 2\" x 3 m","u":"unid","p":11.0,"s":50,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":21.5,"md":10.0,"c":"TUB-004","cat":"Tubos y conexiones","tipo":"Desagüe","n":"Tubo PVC desagüe 4\" x 3 m","u":"unid","p":24.0,"s":30,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":0.6,"md":50.0,"c":"TUB-005","cat":"Tubos y conexiones","tipo":"Conexión","n":"Codo PVC agua 1/2\" x 90°","u":"unid","p":0.8,"s":400,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":0.8,"md":50.0,"c":"TUB-006","cat":"Tubos y conexiones","tipo":"Conexión","n":"Tee PVC agua 1/2\"","u":"unid","p":1.0,"s":300,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":1.8,"md":25.0,"c":"TUB-007","cat":"Tubos y conexiones","tipo":"Conexión","n":"Codo PVC desagüe 2\" x 90°","u":"unid","p":2.2,"s":150,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":8.5,"md":12.0,"c":"TUB-008","cat":"Tubos y conexiones","tipo":"Pegamento","n":"Pegamento PVC 1/32 gal","u":"unid","p":9.5,"s":40,"syn":[],"real":true,"ficha":{"marca":"Oatey"}},{"pm":7.5,"md":10.0,"c":"GAS-001","cat":"Gasfitería","tipo":"Llave","n":"Llave de paso PVC 1/2\"","u":"unid","p":8.5,"s":50,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":19.5,"md":6.0,"c":"GAS-002","cat":"Gasfitería","tipo":"Grifería","n":"Grifo de bronce para jardín 1/2\"","u":"unid","p":22.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Italgrif"}},{"pm":1.1,"md":24.0,"c":"GAS-003","cat":"Gasfitería","tipo":"Sellado","n":"Cinta teflón 1/2\" x 10 m","u":"unid","p":1.5,"s":300,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":7.8,"md":10.0,"c":"GAS-004","cat":"Gasfitería","tipo":"Abasto","n":"Manguera de abasto 1/2\" x 40 cm","u":"unid","p":9.0,"s":60,"syn":[],"real":true,"ficha":{"marca":"Vainsa"}},{"pm":6.5,"md":10.0,"c":"GAS-005","cat":"Gasfitería","tipo":"Desagüe","n":"Trampa PVC para lavadero 1 1/2\"","u":"unid","p":7.5,"s":35,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":1.4,"md":100.0,"c":"ELE-001","cat":"Electricidad","tipo":"Cable","n":"Cable THW 14 AWG","u":"metro","p":1.6,"s":500,"syn":[],"real":true,"ficha":{"marca":"Indeco"}},{"pm":2.1,"md":100.0,"c":"ELE-002","cat":"Electricidad","tipo":"Cable","n":"Cable THW 12 AWG","u":"metro","p":2.4,"s":400,"syn":[],"real":true,"ficha":{"marca":"Indeco"}},{"pm":8.0,"md":12.0,"c":"ELE-003","cat":"Electricidad","tipo":"Accesorio","n":"Tomacorriente doble con línea a tierra","u":"unid","p":9.5,"s":60,"syn":[],"real":true,"ficha":{"marca":"Bticino"}},{"pm":6.0,"md":12.0,"c":"ELE-004","cat":"Electricidad","tipo":"Accesorio","n":"Interruptor simple empotrable","u":"unid","p":7.0,"s":70,"syn":[],"real":true,"ficha":{"marca":"Bticino"}},{"pm":6.5,"md":12.0,"c":"ELE-005","cat":"Electricidad","tipo":"Iluminación","n":"Foco LED 12 W luz blanca","u":"unid","p":8.0,"s":90,"syn":[],"real":true,"ficha":{"marca":"Philips"}},{"pm":2.8,"md":24.0,"c":"ELE-006","cat":"Electricidad","tipo":"Accesorio","n":"Cinta aislante negra 3/4\" x 10 m","u":"unid","p":3.5,"s":150,"syn":[],"real":true,"ficha":{"marca":"3M"}},{"pm":58.0,"md":3.0,"c":"CER-001","cat":"Cerraduras y candados","tipo":"Sobreponer","n":"Cerradura para puerta principal 3 golpes","u":"unid","p":65.0,"s":15,"syn":[],"real":true,"ficha":{"marca":"Forte"}},{"pm":33.0,"md":4.0,"c":"CER-002","cat":"Cerraduras y candados","tipo":"Perilla","n":"Chapa de perilla para dormitorio","u":"unid","p":38.0,"s":20,"syn":[],"real":true,"ficha":{"marca":"Yale"}},{"pm":19.0,"md":6.0,"c":"CER-003","cat":"Cerraduras y candados","tipo":"Candado","n":"Candado de bronce 40 mm","u":"unid","p":22.0,"s":30,"syn":[],"real":true,"ficha":{"marca":"Forte"}},{"pm":30.0,"md":6.0,"c":"CER-004","cat":"Cerraduras y candados","tipo":"Candado","n":"Candado laminado 50 mm","u":"unid","p":35.0,"s":18,"syn":[],"real":true,"ficha":{"marca":"Yale"}},{"pm":4.5,"md":12.0,"c":"CER-005","cat":"Cerraduras y candados","tipo":"Pasador","n":"Pasador de sobreponer 4\"","u":"unid","p":5.5,"s":60,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":28.0,"md":3.0,"c":"HER-001","cat":"Herramientas","tipo":"Manual","n":"Martillo de uña 16 oz mango fibra","u":"unid","p":32.0,"s":15,"syn":[],"real":true,"ficha":{"marca":"Truper"}},{"pm":15.5,"md":6.0,"c":"HER-002","cat":"Herramientas","tipo":"Medición","n":"Wincha 5 m","u":"unid","p":18.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Stanley"}},{"pm":21.0,"md":3.0,"c":"HER-003","cat":"Herramientas","tipo":"Manual","n":"Alicate universal 8\"","u":"unid","p":24.0,"s":18,"syn":[],"real":true,"ficha":{"marca":"Truper"}},{"pm":30.0,"md":3.0,"c":"HER-004","cat":"Herramientas","tipo":"Manual","n":"Juego de desarmadores x 6 piezas","u":"juego","p":35.0,"s":12,"syn":[],"real":true,"ficha":{"marca":"Stanley"}},{"pm":3.8,"md":25.0,"c":"HER-005","cat":"Herramientas","tipo":"Abrasivo","n":"Disco de corte metal 4 1/2\"","u":"unid","p":4.5,"s":100,"syn":[],"real":true,"ficha":{"marca":"Norton"}},{"pm":6.5,"md":10.0,"c":"HER-006","cat":"Herramientas","tipo":"Broca","n":"Broca para concreto 3/8\"","u":"unid","p":7.5,"s":40,"syn":[],"real":true,"ficha":{"marca":"Bosch"}},{"pm":1.2,"md":50.0,"c":"HER-007","cat":"Herramientas","tipo":"Abrasivo","n":"Lija al agua N° 100","u":"unid","p":1.5,"s":200,"syn":[],"real":true,"ficha":{"marca":"Norton"}},{"pm":38.0,"md":4.0,"c":"PIN-001","cat":"Pinturas y acabados","tipo":"Látex","n":"Pintura látex blanco 1 galón","u":"unid","p":42.0,"s":20,"syn":[],"real":true,"ficha":{"marca":"CPP"}},{"pm":19.5,"md":6.0,"c":"PIN-002","cat":"Pinturas y acabados","tipo":"Esmalte","n":"Esmalte sintético negro 1/4 galón","u":"unid","p":22.0,"s":24,"syn":[],"real":true,"ficha":{"marca":"Tekno"}},{"pm":5.5,"md":12.0,"c":"PIN-003","cat":"Pinturas y acabados","tipo":"Brocha","n":"Brocha de 3\"","u":"unid","p":6.5,"s":50,"syn":[],"real":true,"ficha":{"marca":"Tumi"}},{"pm":25.0,"md":4.0,"c":"PIN-004","cat":"Pinturas y acabados","tipo":"Solvente","n":"Thinner acrílico 1 galón","u":"unid","p":28.0,"s":15,"syn":[],"real":true,"ficha":{"marca":"Tekno"}}],"ejemplo":"diez pernos hexagonales de 3/8 por 2, dos cientos de tuercas de 3/8, cuatro tubos de desagüe de 4, cinco cintas teflón, un pegamento PVC, una wincha de 5 metros y un galón de pintura látex blanco"}/*/CFG*/;
+const APP_CFG=/*CFG*/{"slug":"prueba","db":"pedido-por-voz--prueba","marca":"#11a274","negocio":{"nombre":"Mi Ferretería","logo":"","direccion":"Ferretería y materiales de construcción"},"app":{"nombre":"Stockia.pe","logo":"icons/icon-192.png"},"prueba":{"horas":24,"wa":"51925463731","regular":300,"precio":150,"promo":"Promo Cyber Diciembre · hasta el 31/12","planes":[{"id":1,"nombre":"Básico","mes":100},{"id":2,"nombre":"Empresarial","mes":150},{"id":3,"nombre":"Premium","mes":200}],"terminos":[{"meses":3,"dscto":0},{"meses":6,"dscto":10},{"meses":12,"dscto":20}],"licencia":{"x":"l_4aCmDcxTS0hbjgKXQaRkopByun0JObjvxRQoY14sk","y":"kn2Uu7D-fELib83aovti8lm6SZNa9fzbWKHZ-becF0w"}},"version":"2026.12.02.p2","inventario":[{"pm":15.0,"md":5.0,"c":"PER-001","cat":"Pernos y tuercas","tipo":"Hexagonal","n":"Perno hexagonal 1/4 x 1\" zincado","u":"ciento","p":18.0,"s":40,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":0.6,"md":50.0,"c":"PER-002","cat":"Pernos y tuercas","tipo":"Hexagonal","n":"Perno hexagonal 3/8 x 2\" zincado","u":"unid","p":0.8,"s":600,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":1.8,"md":25.0,"c":"PER-003","cat":"Pernos y tuercas","tipo":"Hexagonal","n":"Perno hexagonal 1/2 x 3\" grado 5","u":"unid","p":2.2,"s":250,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":0.9,"md":50.0,"c":"PER-004","cat":"Pernos y tuercas","tipo":"Coche","n":"Perno coche 3/8 x 3\" zincado","u":"unid","p":1.1,"s":320,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":10.0,"md":5.0,"c":"PER-005","cat":"Pernos y tuercas","tipo":"Tuerca","n":"Tuerca hexagonal 3/8\" zincada","u":"ciento","p":12.0,"s":35,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":19.0,"md":5.0,"c":"PER-006","cat":"Pernos y tuercas","tipo":"Tuerca","n":"Tuerca hexagonal 1/2\" zincada","u":"ciento","p":22.0,"s":20,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":5.0,"md":5.0,"c":"PER-007","cat":"Pernos y tuercas","tipo":"Arandela","n":"Arandela plana 3/8\" zincada","u":"ciento","p":6.0,"s":45,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":5.5,"md":10.0,"c":"PER-008","cat":"Pernos y tuercas","tipo":"Varilla","n":"Varilla roscada 3/8\" x 1 m","u":"unid","p":6.5,"s":80,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":3.8,"md":10.0,"c":"TOR-001","cat":"Tornillos","tipo":"Drywall","n":"Tornillo drywall punta fina 6 x 1\"","u":"ciento","p":4.5,"s":120,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":6.0,"md":10.0,"c":"TOR-002","cat":"Tornillos","tipo":"Autorroscante","n":"Tornillo autorroscante 8 x 3/4\"","u":"ciento","p":7.0,"s":90,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":7.2,"md":10.0,"c":"TOR-003","cat":"Tornillos","tipo":"Madera","n":"Tornillo para madera 8 x 1 1/2\"","u":"ciento","p":8.5,"s":75,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":24.0,"md":5.0,"c":"TOR-004","cat":"Tornillos","tipo":"Techo","n":"Tornillo autoperforante techo 12 x 2\"","u":"ciento","p":28.0,"s":30,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":7.5,"md":10.0,"c":"TOR-005","cat":"Tornillos","tipo":"Tarugo","n":"Tarugo plástico 1/4\" con tornillo","u":"ciento","p":9.0,"s":60,"syn":[],"real":true,"ficha":{"marca":"Tecnopor"}},{"pm":1.5,"md":25.0,"c":"TOR-006","cat":"Tornillos","tipo":"Anclaje","n":"Perno de expansión 3/8 x 3\"","u":"unid","p":1.8,"s":200,"syn":[],"real":true,"ficha":{"marca":"Fixser"}},{"pm":5.8,"md":10.0,"c":"CLA-001","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo para madera 2\" (caja 1 kg)","u":"caja","p":6.5,"s":70,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":5.8,"md":10.0,"c":"CLA-002","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo para madera 3\" (caja 1 kg)","u":"caja","p":6.5,"s":85,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":8.0,"md":10.0,"c":"CLA-003","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo de calamina 2 1/2\" (caja 1 kg)","u":"caja","p":9.0,"s":40,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":7.0,"md":5.0,"c":"CLA-004","cat":"Clavos y alambres","tipo":"Clavo","n":"Clavo de acero 2\" (caja x 100)","u":"caja","p":8.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":6.5,"md":10.0,"c":"CLA-005","cat":"Clavos y alambres","tipo":"Alambre","n":"Alambre negro N° 16 (rollo 1 kg)","u":"unid","p":7.5,"s":60,"syn":[],"real":true,"ficha":{"marca":"Prodac"}},{"pm":3.8,"md":12.0,"c":"BIS-001","cat":"Bisagras","tipo":"Capuchina","n":"Bisagra capuchina 3 x 3\" acero","u":"par","p":4.5,"s":150,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":8.2,"md":12.0,"c":"BIS-002","cat":"Bisagras","tipo":"Capuchina","n":"Bisagra capuchina 4 x 4\" bronceada","u":"par","p":9.5,"s":80,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":2.4,"md":20.0,"c":"BIS-003","cat":"Bisagras","tipo":"Cangrejo","n":"Bisagra cangrejo recta 35 mm","u":"par","p":3.0,"s":200,"syn":[],"real":true,"ficha":{"marca":"Hettich"}},{"pm":7.5,"md":20.0,"c":"BIS-004","cat":"Bisagras","tipo":"Cangrejo","n":"Bisagra cangrejo cierre lento","u":"par","p":9.0,"s":90,"syn":[],"real":true,"ficha":{"marca":"Hettich"}},{"pm":10.0,"md":10.0,"c":"BIS-005","cat":"Bisagras","tipo":"Piano","n":"Bisagra tipo piano 1 1/2\" x 1 m","u":"unid","p":12.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":2.8,"md":20.0,"c":"BIS-006","cat":"Bisagras","tipo":"Soldar","n":"Bisagra de soldar 5/8\" (pomela)","u":"par","p":3.5,"s":110,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":8.9,"md":10.0,"c":"TUB-001","cat":"Tubos y conexiones","tipo":"Agua","n":"Tubo PVC agua fría 1/2\" x 5 m","u":"unid","p":9.8,"s":60,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":13.0,"md":10.0,"c":"TUB-002","cat":"Tubos y conexiones","tipo":"Agua","n":"Tubo PVC agua fría 3/4\" x 5 m","u":"unid","p":14.5,"s":45,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":9.8,"md":10.0,"c":"TUB-003","cat":"Tubos y conexiones","tipo":"Desagüe","n":"Tubo PVC desagüe 2\" x 3 m","u":"unid","p":11.0,"s":50,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":21.5,"md":10.0,"c":"TUB-004","cat":"Tubos y conexiones","tipo":"Desagüe","n":"Tubo PVC desagüe 4\" x 3 m","u":"unid","p":24.0,"s":30,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":0.6,"md":50.0,"c":"TUB-005","cat":"Tubos y conexiones","tipo":"Conexión","n":"Codo PVC agua 1/2\" x 90°","u":"unid","p":0.8,"s":400,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":0.8,"md":50.0,"c":"TUB-006","cat":"Tubos y conexiones","tipo":"Conexión","n":"Tee PVC agua 1/2\"","u":"unid","p":1.0,"s":300,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":1.8,"md":25.0,"c":"TUB-007","cat":"Tubos y conexiones","tipo":"Conexión","n":"Codo PVC desagüe 2\" x 90°","u":"unid","p":2.2,"s":150,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":8.5,"md":12.0,"c":"TUB-008","cat":"Tubos y conexiones","tipo":"Pegamento","n":"Pegamento PVC 1/32 gal","u":"unid","p":9.5,"s":40,"syn":[],"real":true,"ficha":{"marca":"Oatey"}},{"pm":7.5,"md":10.0,"c":"GAS-001","cat":"Gasfitería","tipo":"Llave","n":"Llave de paso PVC 1/2\"","u":"unid","p":8.5,"s":50,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":19.5,"md":6.0,"c":"GAS-002","cat":"Gasfitería","tipo":"Grifería","n":"Grifo de bronce para jardín 1/2\"","u":"unid","p":22.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Italgrif"}},{"pm":1.1,"md":24.0,"c":"GAS-003","cat":"Gasfitería","tipo":"Sellado","n":"Cinta teflón 1/2\" x 10 m","u":"unid","p":1.5,"s":300,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":7.8,"md":10.0,"c":"GAS-004","cat":"Gasfitería","tipo":"Abasto","n":"Manguera de abasto 1/2\" x 40 cm","u":"unid","p":9.0,"s":60,"syn":[],"real":true,"ficha":{"marca":"Vainsa"}},{"pm":6.5,"md":10.0,"c":"GAS-005","cat":"Gasfitería","tipo":"Desagüe","n":"Trampa PVC para lavadero 1 1/2\"","u":"unid","p":7.5,"s":35,"syn":[],"real":true,"ficha":{"marca":"Pavco"}},{"pm":1.4,"md":100.0,"c":"ELE-001","cat":"Electricidad","tipo":"Cable","n":"Cable THW 14 AWG","u":"metro","p":1.6,"s":500,"syn":[],"real":true,"ficha":{"marca":"Indeco"}},{"pm":2.1,"md":100.0,"c":"ELE-002","cat":"Electricidad","tipo":"Cable","n":"Cable THW 12 AWG","u":"metro","p":2.4,"s":400,"syn":[],"real":true,"ficha":{"marca":"Indeco"}},{"pm":8.0,"md":12.0,"c":"ELE-003","cat":"Electricidad","tipo":"Accesorio","n":"Tomacorriente doble con línea a tierra","u":"unid","p":9.5,"s":60,"syn":[],"real":true,"ficha":{"marca":"Bticino"}},{"pm":6.0,"md":12.0,"c":"ELE-004","cat":"Electricidad","tipo":"Accesorio","n":"Interruptor simple empotrable","u":"unid","p":7.0,"s":70,"syn":[],"real":true,"ficha":{"marca":"Bticino"}},{"pm":6.5,"md":12.0,"c":"ELE-005","cat":"Electricidad","tipo":"Iluminación","n":"Foco LED 12 W luz blanca","u":"unid","p":8.0,"s":90,"syn":[],"real":true,"ficha":{"marca":"Philips"}},{"pm":2.8,"md":24.0,"c":"ELE-006","cat":"Electricidad","tipo":"Accesorio","n":"Cinta aislante negra 3/4\" x 10 m","u":"unid","p":3.5,"s":150,"syn":[],"real":true,"ficha":{"marca":"3M"}},{"pm":58.0,"md":3.0,"c":"CER-001","cat":"Cerraduras y candados","tipo":"Sobreponer","n":"Cerradura para puerta principal 3 golpes","u":"unid","p":65.0,"s":15,"syn":[],"real":true,"ficha":{"marca":"Forte"}},{"pm":33.0,"md":4.0,"c":"CER-002","cat":"Cerraduras y candados","tipo":"Perilla","n":"Chapa de perilla para dormitorio","u":"unid","p":38.0,"s":20,"syn":[],"real":true,"ficha":{"marca":"Yale"}},{"pm":19.0,"md":6.0,"c":"CER-003","cat":"Cerraduras y candados","tipo":"Candado","n":"Candado de bronce 40 mm","u":"unid","p":22.0,"s":30,"syn":[],"real":true,"ficha":{"marca":"Forte"}},{"pm":30.0,"md":6.0,"c":"CER-004","cat":"Cerraduras y candados","tipo":"Candado","n":"Candado laminado 50 mm","u":"unid","p":35.0,"s":18,"syn":[],"real":true,"ficha":{"marca":"Yale"}},{"pm":4.5,"md":12.0,"c":"CER-005","cat":"Cerraduras y candados","tipo":"Pasador","n":"Pasador de sobreponer 4\"","u":"unid","p":5.5,"s":60,"syn":[],"real":true,"ficha":{"marca":"Hermex"}},{"pm":28.0,"md":3.0,"c":"HER-001","cat":"Herramientas","tipo":"Manual","n":"Martillo de uña 16 oz mango fibra","u":"unid","p":32.0,"s":15,"syn":[],"real":true,"ficha":{"marca":"Truper"}},{"pm":15.5,"md":6.0,"c":"HER-002","cat":"Herramientas","tipo":"Medición","n":"Wincha 5 m","u":"unid","p":18.0,"s":25,"syn":[],"real":true,"ficha":{"marca":"Stanley"}},{"pm":21.0,"md":3.0,"c":"HER-003","cat":"Herramientas","tipo":"Manual","n":"Alicate universal 8\"","u":"unid","p":24.0,"s":18,"syn":[],"real":true,"ficha":{"marca":"Truper"}},{"pm":30.0,"md":3.0,"c":"HER-004","cat":"Herramientas","tipo":"Manual","n":"Juego de desarmadores x 6 piezas","u":"juego","p":35.0,"s":12,"syn":[],"real":true,"ficha":{"marca":"Stanley"}},{"pm":3.8,"md":25.0,"c":"HER-005","cat":"Herramientas","tipo":"Abrasivo","n":"Disco de corte metal 4 1/2\"","u":"unid","p":4.5,"s":100,"syn":[],"real":true,"ficha":{"marca":"Norton"}},{"pm":6.5,"md":10.0,"c":"HER-006","cat":"Herramientas","tipo":"Broca","n":"Broca para concreto 3/8\"","u":"unid","p":7.5,"s":40,"syn":[],"real":true,"ficha":{"marca":"Bosch"}},{"pm":1.2,"md":50.0,"c":"HER-007","cat":"Herramientas","tipo":"Abrasivo","n":"Lija al agua N° 100","u":"unid","p":1.5,"s":200,"syn":[],"real":true,"ficha":{"marca":"Norton"}},{"pm":38.0,"md":4.0,"c":"PIN-001","cat":"Pinturas y acabados","tipo":"Látex","n":"Pintura látex blanco 1 galón","u":"unid","p":42.0,"s":20,"syn":[],"real":true,"ficha":{"marca":"CPP"}},{"pm":19.5,"md":6.0,"c":"PIN-002","cat":"Pinturas y acabados","tipo":"Esmalte","n":"Esmalte sintético negro 1/4 galón","u":"unid","p":22.0,"s":24,"syn":[],"real":true,"ficha":{"marca":"Tekno"}},{"pm":5.5,"md":12.0,"c":"PIN-003","cat":"Pinturas y acabados","tipo":"Brocha","n":"Brocha de 3\"","u":"unid","p":6.5,"s":50,"syn":[],"real":true,"ficha":{"marca":"Tumi"}},{"pm":25.0,"md":4.0,"c":"PIN-004","cat":"Pinturas y acabados","tipo":"Solvente","n":"Thinner acrílico 1 galón","u":"unid","p":28.0,"s":15,"syn":[],"real":true,"ficha":{"marca":"Tekno"}}],"ejemplo":"diez pernos hexagonales de 3/8 por 2, dos cientos de tuercas de 3/8, cuatro tubos de desagüe de 4, cinco cintas teflón, un pegamento PVC, una wincha de 5 metros y un galón de pintura látex blanco"}/*/CFG*/;
 // Cada negocio guarda sus datos aparte: otra base en el celular y otras claves de respaldo.
 const LS=k=>(APP_CFG.slug?APP_CFG.slug+":":"")+k;
 const STORE_KEYS=["negocio","inv-over","inv-custom","fotos","ventas","cobros","clientes","pedidos","campanas","cajas","borrador","proveedores","compras","comprobantes"];
@@ -690,7 +698,7 @@ function gateWho(nombre,detalle,owner,onclick){
   return el("button",{class:"gate-who"+(owner?" owner":""),onclick},el("span",{class:"av","aria-hidden":"true"},inicial(nombre)),el("span",null,el("b",null,nombre),el("small",null,detalle)));
 }
 function showGate(){
-  if(PRUEBA&&!negocio.acceso.pin){if(negocio.pruebaLista)enter("dueno",null,true);else pruebaBienvenida();return}
+  if(PRUEBA&&!negocio.acceso.pin){if(negocio.pruebaLista||negocio.licencia)enter("dueno",null,true);else pruebaBienvenida();return}
   if(!negocio.acceso.pin){bienvenida(1);return}
   const card=gateCard();gateTop(card,"¿Quién atiende hoy?");
   const list=el("div",{class:"gate-list"});
@@ -784,7 +792,7 @@ async function ofrecerTraer(card){
   card.append(el("div",{class:"panel",id:"bv-traer"},el("b",null,de24?"¿Probaste Stockia.pe 24 horas en este celular?":"¿Ya usabas la app de prueba en este celular?"),
     el("p",{class:"hint",style:"margin:0"},"Encontré "+(d.negocio.nombre||"un negocio")+": "+nv+" venta"+(nv===1?"":"s")+" y "+np+" producto"+(np===1?"":"s")+". Puedes traerlos aquí. La app de prueba no se borra."),
     el("button",{class:"btn primary block",id:"bv-traer-go",onclick:async e=>{e.currentTarget.disabled=true;
-      const n=Object.assign({},d.negocio);delete n.acceso;delete n.vendedores;delete n._cfg;delete n.pruebaInicio;delete n.pruebaLista;n.limpio=!APP_CFG.inventario;n.sinEjemplos=true;
+      const n=Object.assign({},d.negocio);delete n.acceso;delete n.vendedores;delete n._cfg;delete n.pruebaInicio;delete n.pruebaLista;delete n.licencia;delete n.dispositivo;delete n.relojMax;n.limpio=!APP_CFG.inventario;n.sinEjemplos=true;
       if(n.bloqueo===0)n.bloqueo=NEGOCIO_DEFAULT.bloqueo;
       // En la app genérica (sin datos fijos del negocio) se quedan el nombre y los datos que el dueño puso en la prueba.
       if(APP_CFG.limpio&&APP_CFG.negocio)n._cfg=Object.assign({},APP_CFG.negocio);
@@ -2736,54 +2744,135 @@ function seed(){
   persist();
 }
 
-/* ===== Prueba gratis de 24 horas (n/prueba/) =====
-   APP_CFG.prueba = {horas, wa, precio, regular, promo, mensual}. Arranca con el inventario de ejemplo y ventas de ejemplo,
-   sin PIN. Cuenta las horas desde la primera vez que se abre en este celular; al terminar, la app se tapa con una
-   pantalla para activarla por WhatsApp. Los datos no se borran: al activar, la app Stockia.pe (n/app/) los trae.
-   Ojo: el contador vive en el celular; borrando los datos del navegador la prueba vuelve a empezar (vacía). */
+/* ===== Prueba gratis de 24 horas y licencias (n/prueba/) =====
+   APP_CFG.prueba = {horas, wa, regular, precio, promo, planes, terminos, licencia:{x,y}}.
+   La prueba arranca con el inventario de ejemplo, sin PIN, y cuenta las horas desde la primera vez que se abre.
+   Al terminar, la app se tapa hasta que se pegue un código de licencia. El código lo firma el vendedor de Stockia
+   con su clave privada (crm/licencias.html); aquí solo está la clave pública para comprobarlo. Cada código sirve
+   para un solo celular (el "código del celular") y dice el plan, los meses y la fecha en que vence.
+   Al vencer, la app se vuelve a tapar hasta pegar un código nuevo. Los datos nunca se borran.
+   Ojo: todo vive en el celular. Si se borran los datos del navegador, vuelve a empezar vacía y el código anterior ya no sirve. */
 const PRUEBA=APP_CFG.prueba||null;
+const LIC_EPOCA=Date.UTC(2026,0,1);
+const B32="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function b32(bytes){let bits=0,v=0,o="";for(const x of bytes){v=((v<<8)|x)&0xffff;bits+=8;while(bits>=5){o+=B32[(v>>>(bits-5))&31];bits-=5}}if(bits)o+=B32[(v<<(5-bits))&31];return o}
+// Reloj que no retrocede: si alguien atrasa la hora del celular, se usa la más alta que ya se vio.
+function ahora(){const t=Date.now(),m=+negocio.relojMax||0;if(t>m+3600e3){negocio.relojMax=t;save("negocio",negocio)}return Math.max(t,m)}
+function hoyLic(){const d=new Date(ahora());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dispositivo(){
+  let id=negocio.dispositivo;
+  if(!id)try{id=localStorage.getItem(LS("dispositivo"))}catch(_){}
+  if(!id||!/^[0-9A-Z]{8}$/.test(id)){const r=new Uint8Array(5);crypto.getRandomValues(r);id=b32(r)}
+  if(negocio.dispositivo!==id){negocio.dispositivo=id;save("negocio",negocio)}
+  try{localStorage.setItem(LS("dispositivo"),id)}catch(_){}
+  return id;
+}
+const codigoCelular=()=>{const d=dispositivo();return d.slice(0,4)+"-"+d.slice(4)};
 function pruebaInicio(){
   let t=+negocio.pruebaInicio||0;
   try{const v=+localStorage.getItem(LS("prueba-inicio"));if(v>0&&(!t||v<t))t=v}catch(_){}
-  if(!t||t>Date.now())t=Date.now();
+  if(!t||t>ahora())t=Date.now();
   if(negocio.pruebaInicio!==t){negocio.pruebaInicio=t;save("negocio",negocio)}
   try{localStorage.setItem(LS("prueba-inicio"),String(t))}catch(_){}
   return t;
 }
-function pruebaResta(){return pruebaInicio()+(PRUEBA.horas||24)*3600e3-Date.now()}
+function pruebaResta(){return pruebaInicio()+(PRUEBA.horas||24)*3600e3-ahora()}
 function pruebaTexto(ms){const h=Math.floor(ms/3600e3),m=Math.max(1,Math.ceil((ms%3600e3)/60000));return h>=1?h+" h"+(h<3&&m<60?" "+m+" min":""):m+" min"}
-function waActivar(){
+const PLANES=()=>PRUEBA.planes||[{id:1,nombre:"Básico",mes:100}];
+const TERMINOS=()=>PRUEBA.terminos||[{meses:3,dscto:0},{meses:6,dscto:0},{meses:12,dscto:0}];
+function precioPlan(plan,t){return Math.round(plan.mes*t.meses*(1-(t.dscto||0)/100))}
+const nombrePlan=id=>(PLANES().find(p=>p.id===id)||{nombre:"Plan"}).nombre;
+function fechaLarga(iso){const [y,m,d]=iso.split("-");return d+"/"+m+"/"+y}
+// Estado: "licencia" (pagado y vigente), "prueba" (dentro de las 24 h) o "bloqueada" (prueba o plan terminados).
+function licEstado(){
+  const l=negocio.licencia;
+  if(l&&l.vence>=hoyLic()&&l.dev===dispositivo())return {tipo:"licencia",dias:Math.round((Date.parse(l.vence)-Date.parse(hoyLic()))/864e5),l};
+  if(l)return {tipo:"bloqueada",vencida:true,l};
+  const r=pruebaResta();
+  return r>0?{tipo:"prueba",resta:r}:{tipo:"bloqueada"};
+}
+// Código: "STK1." + base64url(10 bytes de datos + 64 bytes de firma ECDSA P-256).
+// Datos: versión 1, plan, meses, días desde 01/01/2026 hasta el vencimiento (2 bytes), código del celular (5 bytes).
+async function leerLicencia(texto){
+  const m=String(texto||"").match(/STK1\.([A-Za-z0-9_-]+)/i);
+  if(!m)return {error:"No encontré el código. Pega el mensaje completo que te llegó, empieza con STK1."};
+  let bin;try{bin=Uint8Array.from(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}catch(e){bin=null}
+  if(!bin||bin.length!==74||bin[0]!==1)return {error:"El código está incompleto. Cópialo entero del WhatsApp."};
+  let ok=false;
+  try{const key=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:PRUEBA.licencia.x,y:PRUEBA.licencia.y,ext:true},{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,bin.slice(10),bin.slice(0,10))}catch(e){ok=false}
+  if(!ok)return {error:"Ese código no es válido. Revisa que esté completo."};
+  const dev=b32(bin.slice(5,10));
+  if(dev!==dispositivo())return {error:"Ese código es para otro celular. El código de este celular es "+codigoCelular()+"."};
+  const vence=new Date(LIC_EPOCA+((bin[3]<<8)|bin[4])*864e5).toISOString().slice(0,10);
+  if(vence<hoyLic())return {error:"Ese código ya venció el "+fechaLarga(vence)+". Pide uno nuevo."};
+  return {code:"STK1."+m[1],plan:bin[1],meses:bin[2],vence,dev};
+}
+async function activarLicencia(texto){
+  const r=await leerLicencia(texto);if(r.error)return r;
+  negocio.licencia={code:r.code,plan:r.plan,meses:r.meses,vence:r.vence,dev:r.dev,f:new Date(ahora()).toISOString()};
+  negocio.pruebaLista=true;save("negocio",negocio);await flushStore();
+  const f=$("#prueba-fin");if(f){f.remove();if(!gateEl)document.body.classList.remove("gated")}
+  pruebaBarra();toast((APP_MARCA?APP_MARCA.nombre:"La app")+" activada hasta el "+fechaLarga(r.vence));
+  return r;
+}
+function waActivar(plan,t){
   const nom=negocio.nombre&&!/^mi (negocio|ferreter)/i.test(negocio.nombre)?negocio.nombre:"";
-  const txt="Hola, probé "+(APP_MARCA?APP_MARCA.nombre:"la app")+" por 24 horas"+(nom?" en "+nom:"")+" y quiero activarla con la instalación de promoción a S/ "+PRUEBA.precio+".";
+  const est=licEstado();
+  const txt="Hola, quiero "+(negocio.licencia?"renovar":"activar")+" "+(APP_MARCA?APP_MARCA.nombre:"la app")+(nom?" en "+nom:"")+"."
+    +(plan&&t?" Plan "+plan.nombre+" por "+t.meses+" meses (S/ "+precioPlan(plan,t)+")"+(!negocio.licencia&&PRUEBA.precio?" + instalación S/ "+PRUEBA.precio:"")+".":"")
+    +" Código de mi celular: "+codigoCelular();
   return "https://wa.me/"+PRUEBA.wa+"?text="+encodeURIComponent(txt);
 }
 function pruebaBarra(){
-  let b=$("#prueba-bar");
+  const est=licEstado();let b=$("#prueba-bar");
+  if(est.tipo==="licencia"&&est.dias>7||est.tipo==="bloqueada"){if(b)b.remove();return}
   if(!b){b=el("div",{class:"prueba-bar",id:"prueba-bar",role:"status"},el("span",{id:"prueba-txt"}),
-      el("a",{class:"btn small",href:waActivar(),target:"_blank",rel:"noopener",id:"prueba-activar"},"Activar"));
+      el("button",{class:"btn small",id:"prueba-activar",onclick:()=>pantallaActivar(false)}));
     document.querySelector("header.top").after(b)}
-  const r=pruebaResta();
-  b.classList.toggle("ultima",r<3*3600e3);
-  $("#prueba-txt").textContent="Prueba gratis: te quedan "+pruebaTexto(r);
-  $("#prueba-activar").href=waActivar();
+  const lic=est.tipo==="licencia";
+  b.classList.toggle("ultima",lic||est.resta<3*3600e3);
+  $("#prueba-txt").textContent=lic?(est.dias?"Tu plan vence en "+est.dias+" día"+(est.dias===1?"":"s"):"Tu plan vence hoy"):"Prueba gratis: te quedan "+pruebaTexto(est.resta);
+  $("#prueba-activar").textContent=lic?"Renovar":"Activar";
 }
-function pruebaFin(){
-  if($("#prueba-fin"))return;
+// Pantalla para activar o renovar. bloqueada=true: no se puede cerrar (prueba o plan terminados).
+function pantallaActivar(bloqueada){
+  const vieja=$("#prueba-fin");if(vieja){if(bloqueada&&vieja.dataset.bloq==="1")return;vieja.remove()}
   closeSheet();
+  const est=licEstado();
   const nv=history.length,np=inv.length,nc=(clientes||[]).filter(c=>!c.ejemplo).length;
+  let plan=PLANES()[0],term=TERMINOS()[0];
+  const precio=el("div",{class:"prueba-precio",id:"lic-precio"}),wa=el("a",{class:"btn primary block prueba-wa",target:"_blank",rel:"noopener",id:"prueba-wa"},"Pedir mi código por WhatsApp");
+  const pintar=()=>{
+    precio.textContent="";
+    const total=precioPlan(plan,term),bruto=plan.mes*term.meses;
+    put(precio,el("small",null,plan.nombre+" · "+term.meses+" meses"),
+      el("div",null,total<bruto?el("s",null,"S/ "+bruto):null,el("b",null,"S/ "+total)),
+      el("span",null,"S/ "+(Math.round(total/term.meses*10)/10)+" al mes"+(term.dscto?" · ahorras "+term.dscto+"%":"")),
+      !negocio.licencia&&PRUEBA.precio?el("p",null,"Más instalación única S/ "+PRUEBA.precio+(PRUEBA.regular?" (antes S/ "+PRUEBA.regular+")":"")+(PRUEBA.promo?". "+PRUEBA.promo:"")):null);
+    wa.href=waActivar(plan,term);
+    grupoP.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.id===plan.id)));
+    grupoT.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.m===term.meses)));
+  };
+  const grupoP=el("div",{class:"lic-opc",role:"group","aria-label":"Plan"},...PLANES().map(p=>el("button",{class:"seg","data-id":p.id,onclick:()=>{plan=p;pintar()}},el("b",null,p.nombre),el("small",null,"S/ "+p.mes+" al mes"))));
+  const grupoT=el("div",{class:"lic-opc",role:"group","aria-label":"Meses"},...TERMINOS().map(t=>el("button",{class:"seg","data-m":t.meses,onclick:()=>{term=t;pintar()}},el("b",null,t.meses+" meses"),el("small",null,t.dscto?"−"+t.dscto+"%":"precio normal"))));
+  const campo=el("textarea",{id:"lic-code",rows:"3",placeholder:"Pega aquí tu código STK1…",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
+  const err=el("p",{class:"flag",role:"alert",hidden:true});
+  const go=async e=>{const btn=e.currentTarget;btn.disabled=true;const r=await activarLicencia(campo.value);btn.disabled=false;
+    if(r.error){err.hidden=false;err.textContent=r.error}};
   const card=el("div",{class:"gate-card"});
-  const fin=el("div",{class:"gate prueba-fin",id:"prueba-fin",role:"dialog","aria-modal":"true","aria-label":"La prueba terminó"},card);
+  const fin=el("div",{class:"gate prueba-fin",id:"prueba-fin",role:"dialog","aria-modal":"true","aria-label":"Activar","data-bloq":bloqueada?"1":"0"},card);
+  const titulo=!bloqueada?(negocio.licencia?"Renueva tu plan":"Activa "+(APP_MARCA?APP_MARCA.nombre:"la app")):est.vencida?"Tu plan venció":"Tu prueba de "+(PRUEBA.horas||24)+" horas terminó";
   put(card,el("div",{class:"gate-top"},APP_MARCA?el("img",{class:"gate-logo app-logo",src:APP_MARCA.logo,alt:APP_MARCA.nombre}):null,
       el("div",{class:"gate-biz"},APP_MARCA?APP_MARCA.nombre:"Pedidos")),
-    el("h3",{class:"gate-h"},"Tu prueba de 24 horas terminó"),
-    el("p",{class:"hint",style:"text-align:center"},"Gracias por probar. Tus datos siguen guardados en este celular"+(nv||nc?": "+nv+" venta"+(nv===1?"":"s")+", "+np+" productos y "+nc+" cliente"+(nc===1?"":"s"):"")+". Al activar, pasan a tu app sin perder nada."),
-    el("div",{class:"prueba-precio"},
-      el("small",null,PRUEBA.promo||"Promoción"),
-      el("div",null,el("s",null,"S/ "+PRUEBA.regular),el("b",null,"S/ "+PRUEBA.precio)),
-      el("span",null,"Instalación única"),
-      PRUEBA.mensual?el("p",null,PRUEBA.mensual):null),
-    el("a",{class:"btn primary block prueba-wa",href:waActivar(),target:"_blank",rel:"noopener",id:"prueba-wa"},"Activar por WhatsApp"),
-    el("p",{class:"hint",style:"text-align:center"},"Te respondemos con el enlace de tu app. Lo abres en este mismo celular y tocas “Traer mis datos”."));
+    el("h3",{class:"gate-h"},titulo),
+    bloqueada?el("p",{class:"hint",style:"text-align:center"},"Tus datos siguen guardados en este celular"+(nv||nc?": "+nv+" venta"+(nv===1?"":"s")+", "+np+" productos y "+nc+" cliente"+(nc===1?"":"s"):"")+". Activa tu licencia para seguir usándolos."):null,
+    el("div",{class:"lic-cel"},el("span",null,"Código de este celular"),el("b",{id:"lic-cel"},codigoCelular())),
+    el("b",{class:"lic-h"},"1. Elige tu plan"),grupoP,grupoT,precio,wa,
+    el("b",{class:"lic-h"},"2. ¿Ya pagaste? Pega tu código"),campo,err,
+    el("button",{class:"btn primary block",id:"lic-go",onclick:go},negocio.licencia?"Renovar":"Activar"),
+    !bloqueada?el("button",{class:"btn ghost block",id:"lic-cerrar",onclick:()=>{fin.remove();if(!gateEl)document.body.classList.remove("gated")}},est.tipo==="prueba"?"Seguir probando":"Cerrar"):null);
+  pintar();
   document.body.append(fin);document.body.classList.add("gated");
 }
 function pruebaBienvenida(){
@@ -2802,10 +2891,14 @@ function pruebaBienvenida(){
     el("button",{class:"btn primary block",id:"pb-go",onclick:go},"Empezar mi prueba"),
     el("p",{class:"hint",style:"text-align:center"},"Todo se guarda solo en este celular. Si luego activas la app, no pierdes nada."));
 }
-function pruebaTick(){if(!PRUEBA)return;if(pruebaResta()<=0){pruebaFin();return}if(negocio.pruebaLista)pruebaBarra()}
-if(PRUEBA){pruebaInicio();
-  // Copia del inventario de ejemplo en la base de este celular, para que la app activada lo pueda traer.
+function pruebaTick(){if(!PRUEBA)return;if(licEstado().tipo==="bloqueada"){pantallaActivar(true);return}if(negocio.pruebaLista||negocio.licencia)pruebaBarra()}
+if(PRUEBA){pruebaInicio();dispositivo();
+  // Copia del inventario de ejemplo en la base de este celular, para que otra app de Stockia la pueda traer.
   if(DB)idbTx("readwrite",st=>st.put(BASE,"inv-base")).catch(()=>{});
+  // Enlace de activación: .../n/prueba/#licencia=STK1.xxxx
+  const h=decodeURIComponent(location.hash||"");
+  if(/licencia=/.test(h)){try{window.history.replaceState(null,"",location.pathname+location.search)}catch(_){}
+    activarLicencia(h).then(r=>{if(r.error){pantallaActivar(licEstado().tipo==="bloqueada");const c=$("#lic-code"),e=$("#prueba-fin .flag");if(c)c.value=h.replace(/^#?licencia=/,"");if(e){e.hidden=false;e.textContent=r.error}}})}
   setInterval(pruebaTick,30000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pruebaTick()})}
 
 /* ===== Inicio ===== */

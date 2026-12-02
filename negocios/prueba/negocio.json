@@ -1,7 +1,7 @@
 {
   "nombre": "Mi Ferretería",
-  "nombre_app": "Stockia 24h",
-  "nombre_instalada": "Stockia 24h",
+  "nombre_app": "Stockia.pe",
+  "nombre_instalada": "Stockia.pe",
   "color": "#12b07e",
   "marca_app": "Stockia.pe",
   "direccion": "Ferretería y materiales de construcción",
@@ -13,6 +13,40 @@
     "regular": 300,
     "precio": 150,
     "promo": "Promo Cyber Diciembre · hasta el 31/12",
-    "mensual": "Mensualidad desde S/ 70 los 3 primeros meses (plan Básico S/ 100)."
+    "planes": [
+      {
+        "id": 1,
+        "nombre": "Básico",
+        "mes": 100
+      },
+      {
+        "id": 2,
+        "nombre": "Empresarial",
+        "mes": 150
+      },
+      {
+        "id": 3,
+        "nombre": "Premium",
+        "mes": 200
+      }
+    ],
+    "terminos": [
+      {
+        "meses": 3,
+        "dscto": 0
+      },
+      {
+        "meses": 6,
+        "dscto": 10
+      },
+      {
+        "meses": 12,
+        "dscto": 20
+      }
+    ],
+    "licencia": {
+      "x": "l_4aCmDcxTS0hbjgKXQaRkopByun0JObjvxRQoY14sk",
+      "y": "kn2Uu7D-fELib83aovti8lm6SZNa9fzbWKHZ-becF0w"
+    }
   }
 }
