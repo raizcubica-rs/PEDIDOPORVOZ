@@ -100,6 +100,7 @@ const ready=pg=>pg.waitForFunction(()=>typeof empezarDeCero==="function"&&typeof
   ok(await pg.evaluate(()=>/vence en 5 días/.test($("#prueba-txt").textContent)&&$("#prueba-activar").textContent==="Renovar"),"Faltando 5 días avisa y ofrece Renovar",await pg.evaluate(()=>($("#prueba-txt")||{}).textContent));
   await pg.evaluate(v=>{negocio.licencia.vence=v;save("negocio",negocio);pruebaTick()},iso(-1));
   ok(await pg.evaluate(()=>!!$("#prueba-fin")&&/Tu licencia venció/.test($("#prueba-fin").textContent)&&!/instalación/i.test($("#lic-precio").textContent)),"Al vencer se tapa con “Tu licencia venció” y los paquetes ya no dicen instalación");
+  ok(await pg.evaluate(()=>[...document.querySelectorAll(".lic-opc .seg small")].map(x=>x.textContent).join("|")==="S/ 69.90|S/ 129.90|S/ 249.90"&&/S\/ 69\.90/.test($("#lic-precio").textContent)&&/renovar/.test(decodeURIComponent($("#prueba-wa").href))),"Renovación: S/69.90, S/129.90 y S/249.90",await pg.evaluate(()=>$("#lic-precio").textContent));
   r=await probar(await firmar(dev,1,12,iso(-2)));
   ok(r.abierta&&/ya venció/.test(r.err),"Un código vencido no sirve",r);
   // Renovar con el enlace de WhatsApp (#licencia=)
@@ -118,6 +119,7 @@ const ready=pg=>pg.waitForFunction(()=>typeof empezarDeCero==="function"&&typeof
   await gp.fill("#cel",dev.slice(0,4).toLowerCase()+"-"+dev.slice(4).toLowerCase());await gp.fill("#neg","Ferretería San Martín");await gp.fill("#tel","987 654 321");
   await gp.click('#o-meses button[data-m="3"]');
   ok(/S\/ 149\.90/.test(await gp.textContent("#total")),"Muestra cuánto cobrar",await gp.textContent("#total"));
+  await gp.check("#renov");ok(/S\/ 69\.90/.test(await gp.textContent("#total")),"Con “Es renovación” cobra S/69.90",await gp.textContent("#total"));await gp.uncheck("#renov");
   await gp.click("#b-gen");await gp.waitForSelector("#res:not([hidden])");
   const gen=await gp.inputValue("#res-code");
   ok(/^STK1\./.test(gen)&&/wa\.me\/51987654321\?text=.*STK1\./.test(await gp.getAttribute("#b-wa","href")),"Crea el código y el WhatsApp para el cliente");

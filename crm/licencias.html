@@ -63,6 +63,7 @@ textarea{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all}
     <label>Negocio (para tu registro)<input id="neg" placeholder="Ej. Ferretería San Martín"></label>
     <label>WhatsApp del cliente (opcional)<input id="tel" inputmode="tel" placeholder="9XX XXX XXX"></label>
     <div><b style="font-size:14px">Paquete</b><div class="opc" id="o-meses"></div></div>
+    <label style="flex-direction:row;align-items:center;gap:10px;font-weight:600"><input type="checkbox" id="renov" style="width:22px;height:22px"> Es renovación (ya tenía licencia)</label>
     <label>Empieza el<input type="date" id="desde"></label>
     <p class="nota">Para renovar, pon la fecha en que vence su licencia actual y no pierde días.</p>
     <p class="total" id="total"></p>
@@ -88,7 +89,7 @@ textarea{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all}
 const PUB_X="l_4aCmDcxTS0hbjgKXQaRkopByun0JObjvxRQoY14sk";
 const APP_URL="https://raizcubica-rs.github.io/PEDIDOPORVOZ/n/prueba/";
 // Paquetes: un solo pago (la primera vez incluye la instalación). Deben coincidir con "paquetes" de negocios/prueba/negocio.json.
-const PAQUETES=[{meses:3,precio:149.9},{meses:6,precio:219.9},{meses:12,precio:319.9}];
+const PAQUETES=[{meses:3,precio:149.9,renovacion:69.9},{meses:6,precio:219.9,renovacion:129.9},{meses:12,precio:319.9,renovacion:249.9}];
 const EPOCA=Date.UTC(2026,0,1);
 const B32="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const K_CLAVE="stockia-licencias-clave",K_HIST="stockia-licencias-v1";
@@ -99,6 +100,7 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null
 function hoyISO(d=new Date()){const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)}
 function fmt(iso){const [y,m,d]=iso.split("-");return d+"/"+m+"/"+y}
 const soles=n=>"S/ "+Number(n).toFixed(2);
+const precioDe=t=>document.querySelector("#renov").checked?t.renovacion:t.precio;
 function deB32(s){s=String(s).toUpperCase().replace(/[^0-9A-Z]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1").replace(/U/g,"V");
   if(s.length!==8)return null;let bits=0,v=0;const o=[];for(const c of s){const i=B32.indexOf(c);if(i<0)return null;v=((v<<5)|i)&0xffff;bits+=5;if(bits>=8){o.push((v>>>(bits-8))&255);bits-=8}}return o}
 function b64u(bytes){let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
@@ -111,12 +113,12 @@ async function crear(dev,p,meses,vence){
   const t=new Uint8Array(74);t.set(datos);t.set(firma,10);return "STK1."+b64u(t);
 }
 function pintarOpc(){
-  $("#o-meses").innerHTML=PAQUETES.map(t=>`<button data-m="${t.meses}" class="${t===term?"on":""}">${t.meses} meses<small>${soles(t.precio)}</small></button>`).join("");
+  $("#o-meses").innerHTML=PAQUETES.map(t=>`<button data-m="${t.meses}" class="${t===term?"on":""}">${t.meses} meses<small>${soles(precioDe(t))}</small></button>`).join("");
   const v=masMeses($("#desde").value||hoyISO(),term.meses);
-  $("#total").innerHTML=`Cobrar <b>${soles(term.precio)}</b> · vence el ${fmt(v)}`;
+  $("#total").innerHTML=`Cobrar <b>${soles(precioDe(term))}</b>${$("#renov").checked?"":" (con instalación)"} · vence el ${fmt(v)}`;
 }
 $("#o-meses").onclick=e=>{const b=e.target.closest("button");if(b){term=PAQUETES.find(t=>t.meses==b.dataset.m);pintarOpc()}};
-$("#desde").oninput=pintarOpc;
+$("#desde").oninput=pintarOpc;$("#renov").onchange=pintarOpc;
 function mensaje(r){return `Hola${r.neg?" "+r.neg:""}, aquí está tu licencia de Stockia.pe por ${r.meses} meses, vence el ${fmt(r.vence)}.\n\nCopia este código y pégalo en la app, en "Pega tu código":\n${r.code}\n\nEn Android también puedes tocar este enlace:\n${APP_URL}#licencia=${r.code}`}
 $("#b-gen").onclick=async()=>{
   const err=$("#gen-err");err.hidden=true;
@@ -127,7 +129,7 @@ $("#b-gen").onclick=async()=>{
   const vence=masMeses(desde,term.meses);
   let code;try{code=await crear(dev,1,term.meses,vence)}catch(e){err.hidden=false;err.textContent="No pude firmar con tu clave. Vuelve a pegarla.";return}
   const cel=$("#cel").value.toUpperCase().replace(/[^0-9A-Z]/g,"");
-  ultimo={code,cel:cel.slice(0,4)+"-"+cel.slice(4),neg:$("#neg").value.trim(),tel:$("#tel").value.replace(/\D/g,""),meses:term.meses,vence,precio:term.precio,f:new Date().toISOString()};
+  ultimo={code,cel:cel.slice(0,4)+"-"+cel.slice(4),neg:$("#neg").value.trim(),tel:$("#tel").value.replace(/\D/g,""),meses:term.meses,vence,precio:precioDe(term),renov:$("#renov").checked,f:new Date().toISOString()};
   const h=JSON.parse(ls(K_HIST)||"[]");h.unshift(ultimo);ls(K_HIST,JSON.stringify(h));
   $("#res").hidden=false;$("#res-tit").textContent=`${ultimo.meses} meses · vence ${fmt(vence)}`;$("#res-code").value=code;
   let t=ultimo.tel;if(t.length===9)t="51"+t;
@@ -136,7 +138,7 @@ $("#b-gen").onclick=async()=>{
 };
 $("#b-copiar").onclick=async()=>{try{await navigator.clipboard.writeText(mensaje(ultimo));toast("Mensaje copiado")}catch(e){$("#res-code").select();toast("Mantén presionado para copiar")}};
 function pintarHist(){const h=JSON.parse(ls(K_HIST)||"[]");
-  $("#hist").innerHTML=h.length?h.map(r=>`<div><b>${(r.neg||"Sin nombre").replace(/[<&]/g,"")} · ${r.cel}</b>${r.meses} meses · ${soles(r.precio)} · vence ${fmt(r.vence)} · creada ${fmt(r.f.slice(0,10))}</div>`).join(""):'<p class="nota">Aún no creas licencias.</p>'}
+  $("#hist").innerHTML=h.length?h.map(r=>`<div><b>${(r.neg||"Sin nombre").replace(/[<&]/g,"")} · ${r.cel}</b>${r.renov?"Renovación ":""}${r.meses} meses · ${soles(r.precio)} · vence ${fmt(r.vence)} · creada ${fmt(r.f.slice(0,10))}</div>`).join(""):'<p class="nota">Aún no creas licencias.</p>'}
 $("#b-clave").onclick=()=>{const err=$("#clave-err");err.hidden=true;
   let j;try{j=JSON.parse($("#clave").value.trim())}catch(e){j=null}
   if(!j||j.kty!=="EC"||!j.d){err.hidden=false;err.textContent="Eso no parece la clave. Copia el texto completo, con las llaves { }.";return}

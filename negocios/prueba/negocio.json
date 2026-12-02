@@ -13,15 +13,18 @@
     "paquetes": [
       {
         "meses": 3,
-        "precio": 149.9
+        "precio": 149.9,
+        "renovacion": 69.9
       },
       {
         "meses": 6,
-        "precio": 219.9
+        "precio": 219.9,
+        "renovacion": 129.9
       },
       {
         "meses": 12,
-        "precio": 319.9
+        "precio": 319.9,
+        "renovacion": 249.9
       }
     ],
     "licencia": {

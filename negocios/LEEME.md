@@ -59,7 +59,7 @@ Borra su carpeta en `negocios/` y corre el generador: también borra `n/<negocio
 
 - `horas`: duración (24).
 - `wa`: WhatsApp para activar, con 51 delante (`51925463731`).
-- `paquetes` (meses, precio): paquetes de un solo pago; la primera vez dicen “Instalación + N meses”. Deben coincidir con `PAQUETES` de `crm/licencias.html`.
+- `paquetes` (meses, precio, renovacion): paquetes de un solo pago. `precio` es la primera vez (“Instalación + N meses”); `renovacion`, cuando el celular ya tuvo licencia. Deben coincidir con `PAQUETES` de `crm/licencias.html`.
 - `promo`: texto opcional bajo el precio.
 - `licencia`: clave pública (x, y) con la que la app comprueba los códigos. Cambiarla invalida todas las licencias.
 - `nombre_instalada`: nombre bajo el ícono (`Stockia.pe`).

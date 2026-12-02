@@ -2774,7 +2774,9 @@ function pruebaInicio(){
 function pruebaResta(){return pruebaInicio()+(PRUEBA.horas||24)*3600e3-ahora()}
 function pruebaTexto(ms){const h=Math.floor(ms/3600e3),m=Math.max(1,Math.ceil((ms%3600e3)/60000));return h>=1?h+" h"+(h<3&&m<60?" "+m+" min":""):m+" min"}
 // Paquetes: un solo pago por meses de licencia (sin precio mensual). La primera vez incluyen la instalación.
-const PAQUETES=()=>PRUEBA.paquetes||[{meses:3,precio:149.9},{meses:6,precio:219.9},{meses:12,precio:319.9}];
+// renovacion: precio de cada paquete cuando el celular ya tuvo licencia (sin instalación).
+const PAQUETES=()=>PRUEBA.paquetes||[{meses:3,precio:149.9,renovacion:69.9},{meses:6,precio:219.9,renovacion:129.9},{meses:12,precio:319.9,renovacion:249.9}];
+const precioPaq=t=>negocio.licencia&&t.renovacion?t.renovacion:t.precio;
 const soles=n=>"S/ "+Number(n).toFixed(2);
 function fechaLarga(iso){const [y,m,d]=iso.split("-");return d+"/"+m+"/"+y}
 // Estado: "licencia" (pagado y vigente), "prueba" (dentro de las 24 h) o "bloqueada" (prueba o plan terminados).
@@ -2814,7 +2816,7 @@ function waActivar(t){
   const nom=negocio.nombre&&!/^mi (negocio|ferreter)/i.test(negocio.nombre)?negocio.nombre:"";
   const est=licEstado();
   const txt="Hola, quiero "+(negocio.licencia?"renovar":"activar")+" "+(APP_MARCA?APP_MARCA.nombre:"la app")+(nom?" en "+nom:"")+"."
-    +(t?" Paquete: "+(negocio.licencia?"":"instalación + ")+t.meses+" meses de licencia ("+soles(t.precio)+").":"")
+    +(t?" Paquete: "+(negocio.licencia?"":"instalación + ")+t.meses+" meses de licencia ("+soles(precioPaq(t))+").":"")
     +" Código de mi celular: "+codigoCelular();
   return "https://wa.me/"+PRUEBA.wa+"?text="+encodeURIComponent(txt);
 }
@@ -2840,13 +2842,13 @@ function pantallaActivar(bloqueada){
   const pintar=()=>{
     precio.textContent="";
     put(precio,el("small",null,(negocio.licencia?"":"Instalación + ")+term.meses+" meses de licencia"),
-      el("div",null,el("b",null,soles(term.precio))),
+      el("div",null,el("b",null,soles(precioPaq(term)))),
       el("span",null,"Un solo pago, sin mensualidades"),
       PRUEBA.promo?el("p",null,PRUEBA.promo):null);
     wa.href=waActivar(term);
     grupoT.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.m===term.meses)));
   };
-  const grupoT=el("div",{class:"lic-opc",role:"group","aria-label":"Paquete"},...PAQUETES().map(t=>el("button",{class:"seg","data-m":t.meses,onclick:()=>{term=t;pintar()}},el("b",null,t.meses+" meses"),el("small",null,soles(t.precio)))));
+  const grupoT=el("div",{class:"lic-opc",role:"group","aria-label":"Paquete"},...PAQUETES().map(t=>el("button",{class:"seg","data-m":t.meses,onclick:()=>{term=t;pintar()}},el("b",null,t.meses+" meses"),el("small",null,soles(precioPaq(t))))));
   const campo=el("textarea",{id:"lic-code",rows:"3",placeholder:"Pega aquí tu código STK1…",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
   const err=el("p",{class:"flag",role:"alert",hidden:true});
   const go=async e=>{const btn=e.currentTarget;btn.disabled=true;const r=await activarLicencia(campo.value);btn.disabled=false;
