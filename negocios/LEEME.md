@@ -53,6 +53,17 @@ Borra su carpeta en `negocios/` y corre el generador: también borra `n/<negocio
 - `"version_fija": true`: `python3 herramientas/generar.py` (sin nombre) no toca la app de ese negocio. Para actualizarla: `python3 herramientas/generar.py <negocio>`. La versión se ve al final de ⚙.
 - Pasar de la app genérica a la propia: cuando un cliente se afilia, crea su carpeta (nombre, logo, color) y genera. Al abrir su enlace en el mismo celular, la bienvenida ofrece **Traer mis datos** de la app de prueba (ventas, productos, clientes). La app de prueba no se borra.
 
+## Prueba gratis de 24 horas
+
+`negocios/prueba/` genera `n/prueba/`: inventario de ejemplo (`inventario.csv`, con precio por mayor), ejemplos, sin PIN y con un contador. Lo que se cambia en `"prueba"` de su `negocio.json`:
+
+- `horas`: duración (24).
+- `wa`: WhatsApp para activar, con 51 delante (`51925463731`).
+- `regular`, `precio`, `promo`, `mensual`: lo que muestra la pantalla final.
+- `nombre_instalada`: nombre bajo el ícono (`Stockia 24h`), para no confundirla con la app activada.
+
+Al terminar la promo, cambia `precio`/`promo` y vuelve a generar. El dueño activa abriendo `n/app/` (o su app propia) en el mismo celular y tocando **Traer mis datos**.
+
 ## La app de la raíz
 
 `https://raizcubica-rs.github.io/pedidoporvoz/` sigue siendo la app de siempre (Decor Huaranca y la demo), con sus datos donde estaban. `index.html` de la raíz es además la plantilla de todas las apps: un arreglo ahí llega a todos los negocios al volver a generar.

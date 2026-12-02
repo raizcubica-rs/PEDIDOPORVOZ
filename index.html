@@ -117,6 +117,18 @@ a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}
 details.type{width:100%;text-align:left}
 details.type summary{color:var(--brand);font-weight:600;padding:6px 0}
 textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);resize:vertical;box-sizing:border-box}
+.prueba-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px max(16px,env(safe-area-inset-left,0px));background:var(--brand-soft);color:var(--ink);font-size:.9rem;font-weight:600;border-bottom:1px solid var(--line)}
+.prueba-bar.ultima{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}
+.prueba-bar .btn{min-height:32px;padding:4px 14px;text-decoration:none}
+.prueba-fin{z-index:120}
+.prueba-pasos{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.prueba-precio{border:2px solid var(--brand);border-radius:var(--r);padding:14px;text-align:center;display:flex;flex-direction:column;gap:2px;background:var(--surface)}
+.prueba-precio small{font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}
+.prueba-precio div{display:flex;gap:10px;justify-content:center;align-items:baseline}
+.prueba-precio s{color:var(--muted);font-size:1.1rem}
+.prueba-precio b{font-family:var(--f-display);font-size:2.2rem;color:var(--brand);line-height:1}
+.prueba-precio p{margin:8px 0 0;font-size:.9rem;color:var(--muted)}
+.prueba-wa{text-decoration:none;text-align:center;font-size:1.05rem}
 .banner{background:var(--brand-soft);border-radius:10px;padding:10px 12px;font-size:.92rem;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 
 /* Líneas del pedido */
@@ -673,6 +685,7 @@ function gateWho(nombre,detalle,owner,onclick){
   return el("button",{class:"gate-who"+(owner?" owner":""),onclick},el("span",{class:"av","aria-hidden":"true"},inicial(nombre)),el("span",null,el("b",null,nombre),el("small",null,detalle)));
 }
 function showGate(){
+  if(PRUEBA&&!negocio.acceso.pin){if(negocio.pruebaLista)enter("dueno",null,true);else pruebaBienvenida();return}
   if(!negocio.acceso.pin){bienvenida(1);return}
   const card=gateCard();gateTop(card,"¿Quién atiende hoy?");
   const list=el("div",{class:"gate-list"});
@@ -746,22 +759,30 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* ===== Pasar los datos de la app de prueba a la app propia del negocio =====
    La app genérica (n/app/) y la app con la marca del negocio (n/<negocio>/) están en el mismo sitio,
    así que la app propia puede leer los datos que el negocio ya cargó en la de prueba, en este mismo celular. */
-const DB_PRUEBA="pedido-por-voz--app";
+const DB_PRUEBA="pedido-por-voz--app",DB_PRUEBA24="pedido-por-voz--prueba";
 function leerDB(nombre){return new Promise(res=>{let r;try{r=indexedDB.open(nombre)}catch(e){res(null);return}
   r.onupgradeneeded=()=>{try{r.transaction.abort()}catch(e){}};r.onerror=()=>res(null);
   r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains("kv")){db.close();res(null);return}
-    const out={},tx=db.transaction("kv","readonly"),st=tx.objectStore("kv");STORE_KEYS.forEach(k=>{const q=st.get(k);q.onsuccess=()=>{if(q.result!==undefined)out[k]=q.result}});
+    const out={},tx=db.transaction("kv","readonly"),st=tx.objectStore("kv");STORE_KEYS.concat("inv-base").forEach(k=>{const q=st.get(k);q.onsuccess=()=>{if(q.result!==undefined)out[k]=q.result}});
     tx.oncomplete=()=>{db.close();res(out)};tx.onerror=()=>{db.close();res(null)}}})}
 async function ofrecerTraer(card){
-  if(!APP_CFG.slug||APP_CFG.db===DB_PRUEBA||!DB||!window.indexedDB)return;
-  const d=await leerDB(DB_PRUEBA);
-  if(!d||!d.negocio||!((d.ventas||[]).length||(d["inv-custom"]||[]).length||(d.clientes||[]).some(c=>!c.ejemplo)))return;
-  if(!card.isConnected)return;
+  if(!APP_CFG.slug||PRUEBA||!DB||!window.indexedDB)return;
+  // Primero la app genérica (n/app/), luego la prueba de 24 horas (n/prueba/), que trae su inventario de ejemplo en "inv-base".
+  let d=null,de24=false;
+  for(const nombre of [DB_PRUEBA,DB_PRUEBA24]){if(nombre===APP_CFG.db)continue;const x=await leerDB(nombre);
+    if(x&&x.negocio&&((x.ventas||[]).length||(x["inv-custom"]||[]).length||(x["inv-base"]||[]).length||(x.clientes||[]).some(c=>!c.ejemplo))){d=x;de24=nombre===DB_PRUEBA24;break}}
+  if(!d||!card.isConnected)return;
+  // De la prueba: su inventario pasa como productos propios (con los cambios de precio y stock que hizo el dueño).
+  if(d["inv-base"]){if(!APP_CFG.inventario){const ya=new Set((d["inv-custom"]||[]).map(p=>p.c));d["inv-custom"]=d["inv-base"].filter(p=>!ya.has(p.c)).concat(d["inv-custom"]||[])}delete d["inv-base"]}
+  d.clientes=(d.clientes||[]).filter(c=>!c.ejemplo);d.pedidos=(d.pedidos||[]).filter(p=>!p.ejemplo);
   const nv=(d.ventas||[]).length,np=(d["inv-custom"]||[]).length;
-  card.append(el("div",{class:"panel",id:"bv-traer"},el("b",null,"¿Ya usabas la app de prueba en este celular?"),
-    el("p",{class:"hint",style:"margin:0"},"Encontré "+(d.negocio.nombre||"un negocio")+": "+nv+" ventas y "+np+" productos. Puedes traerlos aquí. La app de prueba no se borra."),
+  card.append(el("div",{class:"panel",id:"bv-traer"},el("b",null,de24?"¿Probaste Stockia.pe 24 horas en este celular?":"¿Ya usabas la app de prueba en este celular?"),
+    el("p",{class:"hint",style:"margin:0"},"Encontré "+(d.negocio.nombre||"un negocio")+": "+nv+" venta"+(nv===1?"":"s")+" y "+np+" producto"+(np===1?"":"s")+". Puedes traerlos aquí. La app de prueba no se borra."),
     el("button",{class:"btn primary block",id:"bv-traer-go",onclick:async e=>{e.currentTarget.disabled=true;
-      const n=Object.assign({},d.negocio);delete n.acceso;delete n.vendedores;delete n._cfg;n.limpio=!APP_CFG.inventario;n.sinEjemplos=true;
+      const n=Object.assign({},d.negocio);delete n.acceso;delete n.vendedores;delete n._cfg;delete n.pruebaInicio;delete n.pruebaLista;n.limpio=!APP_CFG.inventario;n.sinEjemplos=true;
+      if(n.bloqueo===0)n.bloqueo=NEGOCIO_DEFAULT.bloqueo;
+      // En la app genérica (sin datos fijos del negocio) se quedan el nombre y los datos que el dueño puso en la prueba.
+      if(APP_CFG.limpio&&APP_CFG.negocio)n._cfg=Object.assign({},APP_CFG.negocio);
       d.negocio=n;delete d.borrador;
       await idbTx("readwrite",st=>{for(const k in d)st.put(d[k],k)});location.reload()}},"Traer mis datos")));
 }
@@ -2672,14 +2693,87 @@ function seed(){
     {id:"ej3",nombre:"Rosa Paredes",cel:"999 000 103",doc:"",tipo:"Particular",promo:true,notas:"Cortinas para su sala",compras:3,gastado:612,ultima:d(1),ejemplo:true},
     {id:"ej4",nombre:"Luis Quispe",cel:"999 000 104",doc:"",tipo:"Instalador",promo:false,notas:"",compras:5,gastado:430,ultima:d(52),ejemplo:true},
     {id:"ej5",nombre:"Ana Torres",cel:"999 000 105",doc:"",tipo:"Particular",promo:true,notas:"",compras:1,gastado:88,ultima:d(70),ejemplo:true}]}
-  if(!pedidos){pedidos=[{id:"ejp1",n:0,f:d(1),cliId:"ej3",cli:"Rosa Paredes",cel:"999 000 103",items:["2 x Cortina roller blackout a medida 1.40 × 1.80 m","4 x Soporte cromado"],total:234.8,inicial:117.4,saldo:117.4,entrega:hoyISO(1),estado:"pendiente",ejemplo:true}]}
+  if(!pedidos){pedidos=[PRUEBA?{id:"ejp1",n:0,f:d(1),cliId:"ej3",cli:"Rosa Paredes",cel:"999 000 103",items:["10 x Tubo PVC agua fría 1/2\" x 5 m","20 x Codo PVC agua 1/2\" x 90°","2 x Pegamento PVC 1/32 gal"],total:133,inicial:60,saldo:73,entrega:hoyISO(1),estado:"pendiente",ejemplo:true}
+    :{id:"ejp1",n:0,f:d(1),cliId:"ej3",cli:"Rosa Paredes",cel:"999 000 103",items:["2 x Cortina roller blackout a medida 1.40 × 1.80 m","4 x Soporte cromado"],total:234.8,inicial:117.4,saldo:117.4,entrega:hoyISO(1),estado:"pendiente",ejemplo:true}]}
   persist();
 }
+
+/* ===== Prueba gratis de 24 horas (n/prueba/) =====
+   APP_CFG.prueba = {horas, wa, precio, regular, promo, mensual}. Arranca con el inventario de ejemplo y ventas de ejemplo,
+   sin PIN. Cuenta las horas desde la primera vez que se abre en este celular; al terminar, la app se tapa con una
+   pantalla para activarla por WhatsApp. Los datos no se borran: al activar, la app Stockia.pe (n/app/) los trae.
+   Ojo: el contador vive en el celular; borrando los datos del navegador la prueba vuelve a empezar (vacía). */
+const PRUEBA=APP_CFG.prueba||null;
+function pruebaInicio(){
+  let t=+negocio.pruebaInicio||0;
+  try{const v=+localStorage.getItem(LS("prueba-inicio"));if(v>0&&(!t||v<t))t=v}catch(_){}
+  if(!t||t>Date.now())t=Date.now();
+  if(negocio.pruebaInicio!==t){negocio.pruebaInicio=t;save("negocio",negocio)}
+  try{localStorage.setItem(LS("prueba-inicio"),String(t))}catch(_){}
+  return t;
+}
+function pruebaResta(){return pruebaInicio()+(PRUEBA.horas||24)*3600e3-Date.now()}
+function pruebaTexto(ms){const h=Math.floor(ms/3600e3),m=Math.max(1,Math.ceil((ms%3600e3)/60000));return h>=1?h+" h"+(h<3&&m<60?" "+m+" min":""):m+" min"}
+function waActivar(){
+  const nom=negocio.nombre&&!/^mi (negocio|ferreter)/i.test(negocio.nombre)?negocio.nombre:"";
+  const txt="Hola, probé "+(APP_MARCA?APP_MARCA.nombre:"la app")+" por 24 horas"+(nom?" en "+nom:"")+" y quiero activarla con la instalación de promoción a S/ "+PRUEBA.precio+".";
+  return "https://wa.me/"+PRUEBA.wa+"?text="+encodeURIComponent(txt);
+}
+function pruebaBarra(){
+  let b=$("#prueba-bar");
+  if(!b){b=el("div",{class:"prueba-bar",id:"prueba-bar",role:"status"},el("span",{id:"prueba-txt"}),
+      el("a",{class:"btn small",href:waActivar(),target:"_blank",rel:"noopener",id:"prueba-activar"},"Activar"));
+    document.querySelector("header.top").after(b)}
+  const r=pruebaResta();
+  b.classList.toggle("ultima",r<3*3600e3);
+  $("#prueba-txt").textContent="Prueba gratis: te quedan "+pruebaTexto(r);
+  $("#prueba-activar").href=waActivar();
+}
+function pruebaFin(){
+  if($("#prueba-fin"))return;
+  closeSheet();
+  const nv=history.length,np=inv.length,nc=(clientes||[]).filter(c=>!c.ejemplo).length;
+  const card=el("div",{class:"gate-card"});
+  const fin=el("div",{class:"gate prueba-fin",id:"prueba-fin",role:"dialog","aria-modal":"true","aria-label":"La prueba terminó"},card);
+  put(card,el("div",{class:"gate-top"},APP_MARCA?el("img",{class:"gate-logo app-logo",src:APP_MARCA.logo,alt:APP_MARCA.nombre}):null,
+      el("div",{class:"gate-biz"},APP_MARCA?APP_MARCA.nombre:"Pedidos")),
+    el("h3",{class:"gate-h"},"Tu prueba de 24 horas terminó"),
+    el("p",{class:"hint",style:"text-align:center"},"Gracias por probar. Tus datos siguen guardados en este celular"+(nv||nc?": "+nv+" venta"+(nv===1?"":"s")+", "+np+" productos y "+nc+" cliente"+(nc===1?"":"s"):"")+". Al activar, pasan a tu app sin perder nada."),
+    el("div",{class:"prueba-precio"},
+      el("small",null,PRUEBA.promo||"Promoción"),
+      el("div",null,el("s",null,"S/ "+PRUEBA.regular),el("b",null,"S/ "+PRUEBA.precio)),
+      el("span",null,"Instalación única"),
+      PRUEBA.mensual?el("p",null,PRUEBA.mensual):null),
+    el("a",{class:"btn primary block prueba-wa",href:waActivar(),target:"_blank",rel:"noopener",id:"prueba-wa"},"Activar por WhatsApp"),
+    el("p",{class:"hint",style:"text-align:center"},"Te respondemos con el enlace de tu app. Lo abres en este mismo celular y tocas “Traer mis datos”."));
+  document.body.append(fin);document.body.classList.add("gated");
+}
+function pruebaBienvenida(){
+  const card=gateCard();gateTop(card);
+  const n=el("input",{id:"pb-n",placeholder:"Ej. Ferretería San Martín",autocomplete:"organization"});
+  const go=()=>{const v=n.value.trim();if(v)negocio.nombre=v;negocio.pruebaLista=true;negocio.bloqueo=0;save("negocio",negocio);renderBiz();
+    enter("dueno",null,true);pruebaBarra();toast("Tu prueba empezó. Toca el micrófono y dicta un pedido.")};
+  n.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  put(card,el("h3",{class:"gate-h"},"Prueba gratis "+(PRUEBA.horas||24)+" horas"),
+    el("p",{class:"hint",style:"text-align:center"},"Ya tiene "+inv.length+" productos de ferretería de ejemplo, clientes y ventas de muestra para que veas cómo funciona."),
+    el("ol",{class:"prueba-pasos"},
+      el("li",null,el("b",null,"Dicta un pedido"),": toca el micrófono y habla como con tu cliente."),
+      el("li",null,el("b",null,"Comparte la proforma"),": sale con precios, en PDF, lista para WhatsApp."),
+      el("li",null,el("b",null,"Mira tu negocio"),": en Resumen ves ventas, caja y qué reponer.")),
+    el("label",{class:"field"},"Nombre de tu negocio (opcional)",n),
+    el("button",{class:"btn primary block",id:"pb-go",onclick:go},"Empezar mi prueba"),
+    el("p",{class:"hint",style:"text-align:center"},"Todo se guarda solo en este celular. Si luego activas la app, no pierdes nada."));
+}
+function pruebaTick(){if(!PRUEBA)return;if(pruebaResta()<=0){pruebaFin();return}if(negocio.pruebaLista)pruebaBarra()}
+if(PRUEBA){pruebaInicio();
+  // Copia del inventario de ejemplo en la base de este celular, para que la app activada lo pueda traer.
+  if(DB)idbTx("readwrite",st=>st.put(BASE,"inv-base")).catch(()=>{});
+  setInterval(pruebaTick,30000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pruebaTick()})}
 
 /* ===== Inicio ===== */
 function ajustarPista(){if(esLimpio())$("#inv-q").placeholder="Buscar producto o código";const h=$("#mic-hint");if(h&&esLimpio()&&!inv.length)h.textContent="Dicta como hablas, por ejemplo: “tres cajas de clavos de 2 pulgadas a 8 soles”. Si el producto no existe, la app te ofrece crearlo."}
 function loadDemo(){order=parseOrder(EJEMPLO);isDemo=true;orderStart=null;renderOrder()}
-buildInv();seed();aplicarMarca();loadLogo();renderBiz();if(loadDraft())renderOrder();else if(modoDemo()&&!esLimpio())loadDemo();else renderOrder();ajustarPista();renderPendientes();initVoice();showGate();programarAviso();
+buildInv();seed();aplicarMarca();loadLogo();renderBiz();if(loadDraft())renderOrder();else if(modoDemo()&&!esLimpio())loadDemo();else renderOrder();ajustarPista();renderPendientes();initVoice();showGate();programarAviso();pruebaTick();
 
 /* ===== App instalada (PWA) ===== */
 if("serviceWorker" in navigator){const regSW=f=>document.readyState==="complete"?f():window.addEventListener("load",f);regSW(()=>{navigator.serviceWorker.register("sw.js").then(reg=>{

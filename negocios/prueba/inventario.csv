@@ -1,0 +1,61 @@
+Código,Producto,Categoría,Tipo,Se vende por,Marca,Precio,Precio por mayor,Mayor desde,Stock
+PER-001,"Perno hexagonal 1/4 x 1"" zincado",Pernos y tuercas,Hexagonal,ciento,Fixser,18.00,15.00,5,40
+PER-002,"Perno hexagonal 3/8 x 2"" zincado",Pernos y tuercas,Hexagonal,unidad,Fixser,0.80,0.60,50,600
+PER-003,"Perno hexagonal 1/2 x 3"" grado 5",Pernos y tuercas,Hexagonal,unidad,Fixser,2.20,1.80,25,250
+PER-004,"Perno coche 3/8 x 3"" zincado",Pernos y tuercas,Coche,unidad,Fixser,1.10,0.90,50,320
+PER-005,"Tuerca hexagonal 3/8"" zincada",Pernos y tuercas,Tuerca,ciento,Fixser,12.00,10.00,5,35
+PER-006,"Tuerca hexagonal 1/2"" zincada",Pernos y tuercas,Tuerca,ciento,Fixser,22.00,19.00,5,20
+PER-007,"Arandela plana 3/8"" zincada",Pernos y tuercas,Arandela,ciento,Fixser,6.00,5.00,5,45
+PER-008,"Varilla roscada 3/8"" x 1 m",Pernos y tuercas,Varilla,unidad,Fixser,6.50,5.50,10,80
+TOR-001,"Tornillo drywall punta fina 6 x 1""",Tornillos,Drywall,ciento,Fixser,4.50,3.80,10,120
+TOR-002,"Tornillo autorroscante 8 x 3/4""",Tornillos,Autorroscante,ciento,Fixser,7.00,6.00,10,90
+TOR-003,"Tornillo para madera 8 x 1 1/2""",Tornillos,Madera,ciento,Fixser,8.50,7.20,10,75
+TOR-004,"Tornillo autoperforante techo 12 x 2""",Tornillos,Techo,ciento,Fixser,28.00,24.00,5,30
+TOR-005,"Tarugo plástico 1/4"" con tornillo",Tornillos,Tarugo,ciento,Tecnopor,9.00,7.50,10,60
+TOR-006,"Perno de expansión 3/8 x 3""",Tornillos,Anclaje,unidad,Fixser,1.80,1.50,25,200
+CLA-001,"Clavo para madera 2"" (caja 1 kg)",Clavos y alambres,Clavo,caja,Prodac,6.50,5.80,10,70
+CLA-002,"Clavo para madera 3"" (caja 1 kg)",Clavos y alambres,Clavo,caja,Prodac,6.50,5.80,10,85
+CLA-003,"Clavo de calamina 2 1/2"" (caja 1 kg)",Clavos y alambres,Clavo,caja,Prodac,9.00,8.00,10,40
+CLA-004,"Clavo de acero 2"" (caja x 100)",Clavos y alambres,Clavo,caja,Prodac,8.00,7.00,5,25
+CLA-005,Alambre negro N° 16 (rollo 1 kg),Clavos y alambres,Alambre,unidad,Prodac,7.50,6.50,10,60
+BIS-001,"Bisagra capuchina 3 x 3"" acero",Bisagras,Capuchina,par,Hermex,4.50,3.80,12,150
+BIS-002,"Bisagra capuchina 4 x 4"" bronceada",Bisagras,Capuchina,par,Hermex,9.50,8.20,12,80
+BIS-003,Bisagra cangrejo recta 35 mm,Bisagras,Cangrejo,par,Hettich,3.00,2.40,20,200
+BIS-004,Bisagra cangrejo cierre lento,Bisagras,Cangrejo,par,Hettich,9.00,7.50,20,90
+BIS-005,"Bisagra tipo piano 1 1/2"" x 1 m",Bisagras,Piano,unidad,Hermex,12.00,10.00,10,25
+BIS-006,"Bisagra de soldar 5/8"" (pomela)",Bisagras,Soldar,par,Hermex,3.50,2.80,20,110
+TUB-001,"Tubo PVC agua fría 1/2"" x 5 m",Tubos y conexiones,Agua,unidad,Pavco,9.80,8.90,10,60
+TUB-002,"Tubo PVC agua fría 3/4"" x 5 m",Tubos y conexiones,Agua,unidad,Pavco,14.50,13.00,10,45
+TUB-003,"Tubo PVC desagüe 2"" x 3 m",Tubos y conexiones,Desagüe,unidad,Pavco,11.00,9.80,10,50
+TUB-004,"Tubo PVC desagüe 4"" x 3 m",Tubos y conexiones,Desagüe,unidad,Pavco,24.00,21.50,10,30
+TUB-005,"Codo PVC agua 1/2"" x 90°",Tubos y conexiones,Conexión,unidad,Pavco,0.80,0.60,50,400
+TUB-006,"Tee PVC agua 1/2""",Tubos y conexiones,Conexión,unidad,Pavco,1.00,0.80,50,300
+TUB-007,"Codo PVC desagüe 2"" x 90°",Tubos y conexiones,Conexión,unidad,Pavco,2.20,1.80,25,150
+TUB-008,Pegamento PVC 1/32 gal,Tubos y conexiones,Pegamento,unidad,Oatey,9.50,8.50,12,40
+GAS-001,"Llave de paso PVC 1/2""",Gasfitería,Llave,unidad,Pavco,8.50,7.50,10,50
+GAS-002,"Grifo de bronce para jardín 1/2""",Gasfitería,Grifería,unidad,Italgrif,22.00,19.50,6,25
+GAS-003,"Cinta teflón 1/2"" x 10 m",Gasfitería,Sellado,unidad,Pavco,1.50,1.10,24,300
+GAS-004,"Manguera de abasto 1/2"" x 40 cm",Gasfitería,Abasto,unidad,Vainsa,9.00,7.80,10,60
+GAS-005,"Trampa PVC para lavadero 1 1/2""",Gasfitería,Desagüe,unidad,Pavco,7.50,6.50,10,35
+ELE-001,Cable THW 14 AWG,Electricidad,Cable,metro,Indeco,1.60,1.40,100,500
+ELE-002,Cable THW 12 AWG,Electricidad,Cable,metro,Indeco,2.40,2.10,100,400
+ELE-003,Tomacorriente doble con línea a tierra,Electricidad,Accesorio,unidad,Bticino,9.50,8.00,12,60
+ELE-004,Interruptor simple empotrable,Electricidad,Accesorio,unidad,Bticino,7.00,6.00,12,70
+ELE-005,Foco LED 12 W luz blanca,Electricidad,Iluminación,unidad,Philips,8.00,6.50,12,90
+ELE-006,"Cinta aislante negra 3/4"" x 10 m",Electricidad,Accesorio,unidad,3M,3.50,2.80,24,150
+CER-001,Cerradura para puerta principal 3 golpes,Cerraduras y candados,Sobreponer,unidad,Forte,65.00,58.00,3,15
+CER-002,Chapa de perilla para dormitorio,Cerraduras y candados,Perilla,unidad,Yale,38.00,33.00,4,20
+CER-003,Candado de bronce 40 mm,Cerraduras y candados,Candado,unidad,Forte,22.00,19.00,6,30
+CER-004,Candado laminado 50 mm,Cerraduras y candados,Candado,unidad,Yale,35.00,30.00,6,18
+CER-005,"Pasador de sobreponer 4""",Cerraduras y candados,Pasador,unidad,Hermex,5.50,4.50,12,60
+HER-001,Martillo de uña 16 oz mango fibra,Herramientas,Manual,unidad,Truper,32.00,28.00,3,15
+HER-002,Wincha 5 m,Herramientas,Medición,unidad,Stanley,18.00,15.50,6,25
+HER-003,"Alicate universal 8""",Herramientas,Manual,unidad,Truper,24.00,21.00,3,18
+HER-004,Juego de desarmadores x 6 piezas,Herramientas,Manual,juego,Stanley,35.00,30.00,3,12
+HER-005,"Disco de corte metal 4 1/2""",Herramientas,Abrasivo,unidad,Norton,4.50,3.80,25,100
+HER-006,"Broca para concreto 3/8""",Herramientas,Broca,unidad,Bosch,7.50,6.50,10,40
+HER-007,Lija al agua N° 100,Herramientas,Abrasivo,unidad,Norton,1.50,1.20,50,200
+PIN-001,Pintura látex blanco 1 galón,Pinturas y acabados,Látex,unidad,CPP,42.00,38.00,4,20
+PIN-002,Esmalte sintético negro 1/4 galón,Pinturas y acabados,Esmalte,unidad,Tekno,22.00,19.50,6,24
+PIN-003,"Brocha de 3""",Pinturas y acabados,Brocha,unidad,Tumi,6.50,5.50,12,50
+PIN-004,Thinner acrílico 1 galón,Pinturas y acabados,Solvente,unidad,Tekno,28.00,25.00,4,15
