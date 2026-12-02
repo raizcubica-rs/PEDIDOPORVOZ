@@ -284,6 +284,9 @@ def generar(slug):
     # icono.png: ícono propio de la app (sin tocar la proforma). Lo usa la app genérica n/app/.
     icono_propio = Image.open(origen / "icono.png").convert("RGBA") if (origen / "icono.png").exists() else None
     limpio = bool(datos.get("limpio"))
+    # marca_app: nombre de la app (ej. "Stockia.pe") en el ícono, título, encabezado y bienvenida.
+    marca_app = (datos.get("marca_app") or "").strip()
+    icono_mask = Image.open(origen / "icono-maskable.png").convert("RGBA") if (origen / "icono-maskable.png").exists() else None
 
     inventario, avisos = None, []
     for nombre_inv in ("inventario.xlsx", "inventario.csv"):
@@ -307,6 +310,10 @@ def generar(slug):
     cfg = {"slug": slug, "db": "pedido-por-voz--" + slug, "marca": colores["marca"], "negocio": negocio}
     if limpio:
         cfg["limpio"] = True
+    if marca_app:
+        cfg["app"] = {"nombre": marca_app, "logo": "icons/icon-192.png"}
+    if datos.get("version"):
+        cfg["version"] = str(datos["version"])
     if inventario:
         cfg["inventario"] = inventario
         cfg["ejemplo"] = datos.get("frase_ejemplo") or frase_ejemplo(inventario)
@@ -317,10 +324,10 @@ def generar(slug):
     html = re.sub(r"/\*CFG\*/.*?/\*/CFG\*/", lambda m: bloque_cfg(cfg), html, count=1, flags=re.S)
     if "/*CFG*/" + json.dumps(cfg, ensure_ascii=False, separators=(",", ":"))[:20] not in html:
         raise ErrorNegocio("La plantilla index.html no tiene el bloque /*CFG*/.")
-    html = reemplazar(html, "<title>Pedido por Voz</title>", f"<title>{escape(corto)} · Pedidos</title>", 1)
+    html = reemplazar(html, "<title>Pedido por Voz</title>", f"<title>{escape(marca_app or corto + ' · Pedidos')}</title>", 1)
     html = reemplazar(html, '<meta name="theme-color" content="#b0195a">', f'<meta name="theme-color" content="{colores["marca"]}">', 1)
     html = reemplazar(html, '<meta name="apple-mobile-web-app-title" content="Pedidos">',
-                      f'<meta name="apple-mobile-web-app-title" content="{escape(corto)}">', 1)
+                      f'<meta name="apple-mobile-web-app-title" content="{escape(marca_app or corto)}">', 1)
     html = reemplazar(html, '"vendor/', '"../../vendor/')
     html = reemplazar(html, "rgba(176,25,90,.28)", colores["sombra"])
     # Proforma en pantalla: color de tinta y bordes del talonario
@@ -344,10 +351,13 @@ def generar(slug):
     if icono_propio:
         icono_propio.resize((512, 512), Image.LANCZOS).save(destino / "icons/icon-512.png", optimize=True)
         icono_propio.resize((192, 192), Image.LANCZOS).save(destino / "icons/icon-192.png", optimize=True)
-        mk = Image.new("RGBA", (512, 512), hex_rgb(colores["marca"]) + (255,))
-        chico = icono_propio.resize((410, 410), Image.LANCZOS)
-        mk.alpha_composite(chico, (51, 51))
-        mk.convert("RGB").save(destino / "icons/maskable-512.png", optimize=True)
+        if icono_mask:
+            icono_mask.resize((512, 512), Image.LANCZOS).convert("RGB").save(destino / "icons/maskable-512.png", optimize=True)
+        else:
+            mk = Image.new("RGBA", (512, 512), hex_rgb(colores["marca"]) + (255,))
+            chico = icono_propio.resize((410, 410), Image.LANCZOS)
+            mk.alpha_composite(chico, (51, 51))
+            mk.convert("RGB").save(destino / "icons/maskable-512.png", optimize=True)
         logo.resize((400, 400), Image.LANCZOS).save(destino / "logo-proforma.png", optimize=True)
     elif provisional:
         # Sin logo todavía: ícono y proforma con las iniciales. Al poner logo.png se reemplazan.
@@ -369,6 +379,9 @@ def generar(slug):
     manifest = json.loads((RAIZ / "manifest.webmanifest").read_text(encoding="utf-8"))
     manifest.update({"name": f"{nombre} · Pedidos", "short_name": corto[:12], "theme_color": colores["marca"],
                      "description": f"Pedidos por voz y proformas de {nombre}."})
+    if marca_app:
+        manifest.update({"name": marca_app, "short_name": marca_app[:12],
+                         "description": f"{marca_app}: pedidos por voz, inventario y proformas para tu negocio."})
     (destino / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
     archivos = ["index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",

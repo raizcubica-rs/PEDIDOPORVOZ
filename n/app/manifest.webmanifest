@@ -1,14 +1,14 @@
 {
- "name": "Mi Negocio · Pedidos",
- "short_name": "Pedidos",
- "description": "Pedidos por voz y proformas de Mi Negocio.",
+ "name": "Stockia.pe",
+ "short_name": "Stockia.pe",
+ "description": "Stockia.pe: pedidos por voz, inventario y proformas para tu negocio.",
  "lang": "es-PE",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#f3f2f5",
- "theme_color": "#0f766e",
+ "theme_color": "#11a274",
  "id": "./",
  "icons": [
   {

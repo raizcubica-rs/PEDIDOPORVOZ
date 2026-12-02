@@ -47,6 +47,9 @@ Borra su carpeta en `negocios/` y corre el generador: también borra `n/<negocio
 
 - `"limpio": true` en `negocio.json`: la app arranca sin inventario de muestra, sin ejemplos y sin logo en la proforma. Es lo que usa `negocios/app/` (la app genérica `n/app/` para instalar en celulares nuevos).
 - `icono.png` (cuadrado, 1024 px): ícono de la app sin tocar el logo de la proforma.
+- `icono-maskable.png` (opcional, 1024 px): ícono adaptable de Android (logo dentro del 50 % central).
+- `"marca_app": "Stockia.pe"`: nombre de la app al instalarla, en el título, el encabezado y la bienvenida (lo usa `negocios/app/`).
+- `"version"`: número de versión que se ve al final de ⚙.
 - `"version_fija": true`: `python3 herramientas/generar.py` (sin nombre) no toca la app de ese negocio. Para actualizarla: `python3 herramientas/generar.py <negocio>`. La versión se ve al final de ⚙.
 - Pasar de la app genérica a la propia: cuando un cliente se afilia, crea su carpeta (nombre, logo, color) y genera. Al abrir su enlace en el mismo celular, la bienvenida ofrece **Traer mis datos** de la app de prueba (ventas, productos, clientes). La app de prueba no se borra.
 
