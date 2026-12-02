@@ -125,6 +125,7 @@ textarea{min-height:90px;resize:vertical}
     <button class="btn gris mini" id="b-backup">💾 Copia de seguridad</button>
     <button class="btn gris mini" id="b-restaurar">♻️ Restaurar copia</button>
   </div>
+  <button class="btn gris mini" id="b-ejemplos" style="margin-top:8px"></button>
   <input type="file" id="f-restaurar" accept=".json,application/json" hidden>
   <p class="nota">Los datos se guardan solo en este celular. Baja el Excel o la copia de seguridad al final de cada día.</p>
 </section>
@@ -419,6 +420,7 @@ function cuentas(lista){
 function inicioPeriodo(){if(periodo==="todo")return 0;const i=new Date();i.setHours(0,0,0,0);if(periodo==="semana")i.setDate(i.getDate()-6);return i.getTime()}
 function pct(a,b){return b?Math.round(a*100/b)+"%":"–"}
 function pintarResumen(){
+  if(typeof botonEj==="function")botonEj();
   const lista=datos.filter(enPeriodo), c=cuentas(lista);
   const pend=datos.filter(pendiente), hoy=hoyISO(), venc=pend.filter(r=>r.fseg&&r.fseg<=hoy).length;
   $("#kpis").innerHTML=`
@@ -455,7 +457,7 @@ function tarjeta(r){
   return `<div class="item" data-id="${r.id}"><div class="top"><span class="punto ${r.interes||""}"></span><div style="flex:1"><div class="nom">${esc(r.nombre)}</div>
    <div class="sub">${esc([r.zona,r.contacto&&(r.contacto+(r.cargo?" ("+r.cargo.toLowerCase()+")":""))].filter(Boolean).join(" · "))}</div></div>
    <small style="color:var(--m)">${fmtFecha(hoyISO(new Date(r.creado)))}</small></div>
-   <div>${tagRes(r)}${r.plan?`<span class="tag">${r.plan}</span>`:""}${r.dueno?"":`<span class="tag">Sin dueño</span>`}${r.objecion&&r.objecion!=="Ninguna"?`<span class="tag">${esc(r.objecion)}</span>`:""}</div>
+   <div>${tagRes(r)}${r.plan?`<span class="tag">${r.plan}</span>`:""}${r.dueno?"":`<span class="tag">Sin dueño</span>`}${r.ejemplo?`<span class="tag">Ejemplo</span>`:""}${r.objecion&&r.objecion!=="Ninguna"?`<span class="tag">${esc(r.objecion)}</span>`:""}</div>
    <div class="acc">${tel?`<a class="wa" href="https://wa.me/${tel}" target="_blank">💬 WhatsApp</a><a href="tel:+${tel}">📞 Llamar</a>`:""}${r.gps?`<a href="https://maps.google.com/?q=${r.gps.lat},${r.gps.lng}" target="_blank">📍 Mapa</a>`:""}<button data-abrir="${r.id}">✏️ Ver</button></div></div>`;
 }
 function pintarLista(){
@@ -530,6 +532,33 @@ $("#b-resumen-wa").onclick=()=>{
 
 /* ---------- Arranque ---------- */
 function zonas(){const z=[...new Set(datos.map(r=>r.zona).filter(Boolean))];$("#zonas").innerHTML=z.map(x=>`<option value="${esc(x)}">`).join("")}
+
+/* ---------- Negocios de ejemplo (ficticios) ---------- */
+const CLAVE_EJ="stockia-visitas-ejemplos";
+function hace(dias,h,m){const d=new Date();d.setDate(d.getDate()-dias);d.setHours(h,m,0,0);return d.getTime()}
+function enDias(n){const d=new Date();d.setDate(d.getDate()+n);return hoyISO(d)}
+function ejemplos(){const base={ejemplo:true,gps:null,direccion:"",fseg:"",hseg:"",monto:0,pagoFecha:null};
+ const L=[
+  {nombre:"Ferretería Los Andes",zona:"Ate, Vitarte",rubro:"Ferretería",contacto:"Sr. Mario Quispe",cargo:"Dueño",telefono:"900 000 101",dueno:true,demo:true,gusto:true,locales:1,vendedores:3,inventario:"300 a 1,000",control:["Cuaderno"],dolores:["Proformas lentas","No sabe cuánto vende cada vendedor"],interes:"caliente",plan:"Básico",resultado:"pago",monto:150,objecion:"Está caro",notas:"Pagó por Yape. Cargamos sus 40 productos más vendidos.",d:6},
+  {nombre:"Materiales El Constructor",zona:"San Juan de Lurigancho",rubro:"Materiales de construcción",contacto:"Sra. Rosa Huamán",cargo:"Dueño",telefono:"900 000 102",dueno:true,demo:true,gusto:true,locales:2,vendedores:6,inventario:"1,000 a 5,000",control:["Excel"],dolores:["Se acaba el stock sin aviso","No controla desde casa"],interes:"caliente",plan:"Empresarial",resultado:"pago",monto:150,objecion:"Ya usa cuaderno / Excel",notas:"Dos locales. Importamos su Excel de precios.",d:5},
+  {nombre:"Comercial Ferretero San Martín",zona:"Comas",rubro:"Ferretería",contacto:"Sr. Luis Torres",cargo:"Dueño",telefono:"900 000 103",dueno:true,demo:true,gusto:true,locales:1,vendedores:2,inventario:"Menos de 300",control:["De memoria"],dolores:["Proformas lentas"],interes:"caliente",plan:"Básico",resultado:"pago",monto:150,objecion:"No tiene tiempo",notas:"Hizo su primera proforma a un cliente en la tienda.",d:4},
+  {nombre:"Eléctricos Lucero",zona:"Los Olivos",rubro:"Eléctricos",contacto:"Sra. Carmen Rojas",cargo:"Dueño",telefono:"900 000 104",dueno:true,demo:true,gusto:true,locales:1,vendedores:4,inventario:"1,000 a 5,000",control:["Sistema / facturador"],dolores:["No sabe cuánto vende cada vendedor","Robos / descuadres de caja"],interes:"caliente",plan:"Empresarial",resultado:"pago",monto:150,objecion:"Ya tiene sistema / facturador",notas:"Sigue con su facturador; usa Stockia para mostrador y vendedores.",d:3},
+  {nombre:"Distribuidora Ferretera Norte",zona:"Independencia",rubro:"Ferretería",contacto:"Sr. Jorge Paredes",cargo:"Dueño",telefono:"900 000 105",dueno:true,demo:true,gusto:true,locales:3,vendedores:10,inventario:"Más de 5,000",control:["Excel","Sistema / facturador"],dolores:["Precios desactualizados","No controla desde casa"],interes:"caliente",plan:"Premium",resultado:"pago",monto:150,objecion:"Miles de productos",notas:"Premium: le importamos su lista y capacitamos a 10 vendedores.",d:2},
+  {nombre:"Pinturas y Acabados Color Perú",zona:"Surquillo",rubro:"Pinturas",contacto:"Sr. Andrés Vega",cargo:"Encargado",telefono:"900 000 106",dueno:false,demo:true,gusto:true,locales:1,vendedores:2,inventario:"300 a 1,000",control:["Cuaderno"],dolores:["Pierde ventas en hora punta"],interes:"tibio",plan:"Básico",resultado:"seguimiento",objecion:"Consultar con esposa / socio",fseg:enDias(1),hseg:"10:00",notas:"El dueño viene mañana en la mañana. Le mandé la proforma que dictó.",d:1},
+  {nombre:"Gasfitería y Ferretería Santa Rosa",zona:"Villa El Salvador",rubro:"Gasfitería",contacto:"Sra. Elena Díaz",cargo:"Dueño",telefono:"900 000 107",dueno:true,demo:true,gusto:true,locales:1,vendedores:1,inventario:"Menos de 300",control:["Cuaderno"],dolores:["Se acaba el stock sin aviso"],interes:"caliente",plan:"Básico",resultado:"pago",monto:150,objecion:"Ninguna",notas:"Cerró en 10 minutos. Pidió que visite a su vecino.",d:0}
+ ];
+ return L.map((x,i)=>{const t=hace(x.d,10+i%6,15*(i%4));const {d,...resto}=x;const r={...base,...resto,id:"ej"+(i+1),creado:t,editado:t};if(r.resultado==="pago")r.pagoFecha=t;return r});
+}
+function nEj(){return datos.filter(r=>r.ejemplo).length}
+function botonEj(){const n=nEj();$("#b-ejemplos").textContent=n?"🧹 Quitar los "+n+" negocios de ejemplo":"🧪 Cargar 7 negocios de ejemplo"}
+function cargarEjemplos(){const ids=new Set(datos.map(r=>r.id));ejemplos().forEach(r=>{if(!ids.has(r.id))datos.push(r)});datos.sort((a,b)=>b.creado-a.creado);guardarTodo()}
+function verTodo(){periodo="todo";$$("#periodo button").forEach(x=>x.classList.toggle("on",x.dataset.p==="todo"))}
+$("#b-ejemplos").onclick=()=>{
+  if(nEj()){if(!confirm("¿Quitar los negocios de ejemplo? Tus visitas reales no se tocan."))return;datos=datos.filter(r=>!r.ejemplo);guardarTodo();toast("Ejemplos quitados")}
+  else{cargarEjemplos();toast("7 negocios de ejemplo cargados")}
+  verTodo();pintarResumen();
+};
+try{if(!localStorage.getItem(CLAVE_EJ)){localStorage.setItem(CLAVE_EJ,"1");if(!datos.length){cargarEjemplos();verTodo()}}}catch(e){}
 zonas();limpiarForm();pintarResumen();
 window.addEventListener("storage",()=>{datos=cargar();pintarResumen()});
 const _g=guardarTodo; // mantener lista de zonas al día
