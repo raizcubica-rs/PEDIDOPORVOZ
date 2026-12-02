@@ -107,7 +107,8 @@ def columna(h):
     """Mismas reglas que «Importar Excel» dentro de la app."""
     h = norm(h)
     reglas = [
-        (r"codigo|^cod\b|sku", "code"), (r"costo|compra", "costo"), (r"precio|p\.?\s*unit|venta|pvp", "price"),
+        (r"codigo|^cod\b|sku", "code"), (r"costo|compra", "costo"), (r"mayor desde|desde", "md"), (r"por mayor|mayorista", "pm"),
+        (r"precio|p\.?\s*unit|venta|pvp", "price"), (r"se vende", "unit"),
         (r"stock|cant|existencia", "stock"), (r"categ|familia|linea", "cat"), (r"tipo|subcat", "tipo"),
         (r"unidad|^u\.?m", "unit"), (r"otros nombres|sinonim|alias", "syn"), (r"medida", "medida"),
         (r"material", "material"), (r"marca", "marca"), (r"proveedor", "proveedor"),
@@ -191,7 +192,9 @@ def leer_inventario(ruta):
         costo = numero(g(r, "costo"))
         if costo:
             ficha["costo"] = costo
-        productos.append({
+        pm, md = numero(g(r, "pm")), numero(g(r, "md"))
+        extra = {"pm": round(pm, 2), **({"md": md} if md and md > 0 else {})} if pm and 0 < pm < precio else {}
+        productos.append({**extra,
             "c": codigo, "cat": g(r, "cat") or "Otros", "tipo": g(r, "tipo") or "General", "n": nombre,
             "u": unidad(g(r, "unit")), "p": round(precio, 2), "s": int(stock) if stock is not None else 0,
             "syn": [s.strip() for s in re.split(r"[,|;]", g(r, "syn")) if s.strip()], "real": True, "ficha": ficha,
@@ -300,7 +303,9 @@ def generar(slug):
     (destino / "icons").mkdir(parents=True)
 
     # App limpia: sin logo en la proforma (el dueño sube el suyo en ⚙), sin inventario ni ventas de ejemplo.
-    negocio = {"nombre": nombre, "logo": "" if limpio and provisional else "logo-proforma.png"}
+    # "prueba": {...} hace la prueba gratis de 24 horas (n/prueba/): inventario de ejemplo, contador y pantalla para activar.
+    prueba = datos.get("prueba")
+    negocio = {"nombre": nombre, "logo": "" if (limpio or prueba) and provisional else "logo-proforma.png"}
     for clave_json, clave_app in [("ruc", "ruc"), ("direccion", "direccion"), ("celular", "celular"),
                                   ("dueno", "dueno"), ("ayudante", "ayudante")]:
         if datos.get(clave_json):
@@ -312,6 +317,8 @@ def generar(slug):
         cfg["limpio"] = True
     if marca_app:
         cfg["app"] = {"nombre": marca_app, "logo": "icons/icon-192.png"}
+    if prueba:
+        cfg["prueba"] = prueba
     if datos.get("version"):
         cfg["version"] = str(datos["version"])
     if inventario:
@@ -382,6 +389,9 @@ def generar(slug):
     if marca_app:
         manifest.update({"name": marca_app, "short_name": marca_app[:12],
                          "description": f"{marca_app}: pedidos por voz, inventario y proformas para tu negocio."})
+    if datos.get("nombre_instalada"):
+        manifest["short_name"] = datos["nombre_instalada"][:12]
+        manifest["name"] = datos["nombre_instalada"]
     (destino / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
     archivos = ["index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
