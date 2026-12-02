@@ -60,12 +60,12 @@ const ready=pg=>pg.waitForFunction(()=>typeof empezarDeCero==="function"&&typeof
   ok(await pg.evaluate(()=>!!$("#prueba-fin")&&/terminó/.test($("#prueba-fin").textContent)&&!$("#lic-cerrar")),"Al pasar 24 horas se tapa la app y no se puede cerrar");
   ok(await pg.evaluate(()=>/1 venta/.test($("#prueba-fin").textContent)),"Le recuerda que sus datos siguen guardados");
   const precios=async()=>pg.evaluate(()=>$("#lic-precio").textContent);
-  ok(/Básico · 3 meses/.test(await precios())&&/S\/ 300/.test(await precios())&&/instalación única S\/ 150 \(antes S\/ 300\)/i.test(await precios()),"Plan Básico 3 meses S/300 más instalación S/150",await precios());
+  ok(/Instalación \+ 3 meses de licencia/.test(await precios())&&/S\/ 149\.90/.test(await precios())&&/un solo pago/i.test(await precios())&&!/al mes/.test(await precios()),"Instalación + 3 meses: S/149.90, un solo pago, sin precio mensual",await precios());
   await pg.click('.lic-opc .seg[data-m="6"]');
-  ok(/S\/ 540/.test(await precios())&&/ahorras 10%/.test(await precios()),"6 meses con 10% menos: S/540",await precios());
-  await pg.click('.lic-opc .seg[data-id="3"]');await pg.click('.lic-opc .seg[data-m="12"]');
-  ok(/Premium · 12 meses/.test(await precios())&&/S\/ 1920/.test(await precios())&&/S\/ 2400/.test(await precios()),"Premium 12 meses con 20% menos: S/1920",await precios());
-  ok(await pg.evaluate(()=>/Premium%20por%2012%20meses/.test($("#prueba-wa").href)),"El WhatsApp lleva el plan elegido");
+  ok(/Instalación \+ 6 meses/.test(await precios())&&/S\/ 219\.90/.test(await precios()),"Instalación + 6 meses: S/219.90",await precios());
+  await pg.click('.lic-opc .seg[data-m="12"]');
+  ok(/12 meses/.test(await precios())&&/S\/ 319\.90/.test(await precios()),"12 meses: S/319.90",await precios());
+  ok(await pg.evaluate(()=>/instalaci%C3%B3n%20%2B%2012%20meses%20de%20licencia%20\(S%2F%20319\.90\)/.test($("#prueba-wa").href)),"El WhatsApp lleva el paquete elegido",await pg.evaluate(()=>$("#prueba-wa").href));
   ok(await pg.evaluate(()=>{const r=$("#mic").getBoundingClientRect();const x=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!x.closest("#prueba-fin")}),"La pantalla tapa el micrófono");
   await pg.evaluate(()=>localStorage.clear());await pg.reload();await ready(pg);
   ok(await pg.evaluate(()=>!!$("#prueba-fin")),"Borrar solo el localStorage no reinicia la prueba");
@@ -90,7 +90,7 @@ const ready=pg=>pg.waitForFunction(()=>typeof empezarDeCero==="function"&&typeof
   r=await probar("Hola, aquí está tu licencia:\n"+bueno+"\nGracias");
   ok(!r.abierta,"Pegando el mensaje completo se activa y se abre la app",r);
   const lic=await pg.evaluate(()=>({l:negocio.licencia,bar:!!$("#prueba-bar"),ventas:history.length}));
-  ok(lic.l&&lic.l.plan===2&&lic.l.meses===6&&lic.l.vence===iso(180)&&!lic.bar&&lic.ventas===1,"Licencia Empresarial 6 meses guardada, sin barra de prueba y con sus datos",lic);
+  ok(lic.l&&lic.l.meses===6&&lic.l.vence===iso(180)&&!lic.bar&&lic.ventas===1,"Licencia de 6 meses guardada, sin barra de prueba y con sus datos",lic);
   await pg.reload();await ready(pg);
   ok(await pg.evaluate(()=>!$("#prueba-fin")&&!document.querySelector(".gate")&&licEstado().tipo==="licencia"),"Al volver a abrir sigue activada");
   // Atrasar la hora del celular no alarga el plan
@@ -99,7 +99,7 @@ const ready=pg=>pg.waitForFunction(()=>typeof empezarDeCero==="function"&&typeof
   await pg.evaluate(v=>{negocio.licencia.vence=v;negocio.relojMax=0;save("negocio",negocio);pruebaTick()},iso(5));
   ok(await pg.evaluate(()=>/vence en 5 días/.test($("#prueba-txt").textContent)&&$("#prueba-activar").textContent==="Renovar"),"Faltando 5 días avisa y ofrece Renovar",await pg.evaluate(()=>($("#prueba-txt")||{}).textContent));
   await pg.evaluate(v=>{negocio.licencia.vence=v;save("negocio",negocio);pruebaTick()},iso(-1));
-  ok(await pg.evaluate(()=>!!$("#prueba-fin")&&/Tu plan venció/.test($("#prueba-fin").textContent)&&!/instalación/i.test($("#lic-precio").textContent)),"Al vencer se tapa con “Tu plan venció”, sin cobrar instalación otra vez");
+  ok(await pg.evaluate(()=>!!$("#prueba-fin")&&/Tu licencia venció/.test($("#prueba-fin").textContent)&&!/instalación/i.test($("#lic-precio").textContent)),"Al vencer se tapa con “Tu licencia venció” y los paquetes ya no dicen instalación");
   r=await probar(await firmar(dev,1,12,iso(-2)));
   ok(r.abierta&&/ya venció/.test(r.err),"Un código vencido no sirve",r);
   // Renovar con el enlace de WhatsApp (#licencia=)
@@ -116,15 +116,15 @@ const ready=pg=>pg.waitForFunction(()=>typeof empezarDeCero==="function"&&typeof
   ok(await gp.isVisible("#clave-err"),"Rechaza una clave que no es de la app");
   await gp.fill("#clave",JSON.stringify(priv));await gp.click("#b-clave");
   await gp.fill("#cel",dev.slice(0,4).toLowerCase()+"-"+dev.slice(4).toLowerCase());await gp.fill("#neg","Ferretería San Martín");await gp.fill("#tel","987 654 321");
-  await gp.click('#o-plan button[data-id="1"]');await gp.click('#o-meses button[data-m="3"]');
-  ok(/S\/ 300/.test(await gp.textContent("#total")),"Muestra cuánto cobrar",await gp.textContent("#total"));
+  await gp.click('#o-meses button[data-m="3"]');
+  ok(/S\/ 149\.90/.test(await gp.textContent("#total")),"Muestra cuánto cobrar",await gp.textContent("#total"));
   await gp.click("#b-gen");await gp.waitForSelector("#res:not([hidden])");
   const gen=await gp.inputValue("#res-code");
   ok(/^STK1\./.test(gen)&&/wa\.me\/51987654321\?text=.*STK1\./.test(await gp.getAttribute("#b-wa","href")),"Crea el código y el WhatsApp para el cliente");
   ok(/Ferretería San Martín/.test(await gp.textContent("#hist")),"Queda en el historial");
   await pg.evaluate(()=>{negocio.licencia.vence="2026-01-02";save("negocio",negocio);pruebaTick()});
   r=await probar(gen);
-  ok(!r.abierta&&await pg.evaluate(()=>negocio.licencia.plan===1&&negocio.licencia.meses===3),"La app acepta el código del generador",r);
+  ok(!r.abierta&&await pg.evaluate(()=>negocio.licencia.meses===3),"La app acepta el código del generador",r);
 
   // 8. Traer mis datos a n/app/ sigue funcionando (sin la licencia de este celular)
   await pg.evaluate(()=>flushStore());

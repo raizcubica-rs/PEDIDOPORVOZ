@@ -2740,7 +2740,7 @@ function seed(){
 }
 
 /* ===== Prueba gratis de 24 horas y licencias (n/prueba/) =====
-   APP_CFG.prueba = {horas, wa, regular, precio, promo, planes, terminos, licencia:{x,y}}.
+   APP_CFG.prueba = {horas, wa, paquetes:[{meses,precio}], promo, licencia:{x,y}}.
    La prueba arranca con el inventario de ejemplo, sin PIN, y cuenta las horas desde la primera vez que se abre.
    Al terminar, la app se tapa hasta que se pegue un código de licencia. El código lo firma el vendedor de Stockia
    con su clave privada (crm/licencias.html); aquí solo está la clave pública para comprobarlo. Cada código sirve
@@ -2773,10 +2773,9 @@ function pruebaInicio(){
 }
 function pruebaResta(){return pruebaInicio()+(PRUEBA.horas||24)*3600e3-ahora()}
 function pruebaTexto(ms){const h=Math.floor(ms/3600e3),m=Math.max(1,Math.ceil((ms%3600e3)/60000));return h>=1?h+" h"+(h<3&&m<60?" "+m+" min":""):m+" min"}
-const PLANES=()=>PRUEBA.planes||[{id:1,nombre:"Básico",mes:100}];
-const TERMINOS=()=>PRUEBA.terminos||[{meses:3,dscto:0},{meses:6,dscto:0},{meses:12,dscto:0}];
-function precioPlan(plan,t){return Math.round(plan.mes*t.meses*(1-(t.dscto||0)/100))}
-const nombrePlan=id=>(PLANES().find(p=>p.id===id)||{nombre:"Plan"}).nombre;
+// Paquetes: un solo pago por meses de licencia (sin precio mensual). La primera vez incluyen la instalación.
+const PAQUETES=()=>PRUEBA.paquetes||[{meses:3,precio:149.9},{meses:6,precio:219.9},{meses:12,precio:319.9}];
+const soles=n=>"S/ "+Number(n).toFixed(2);
 function fechaLarga(iso){const [y,m,d]=iso.split("-");return d+"/"+m+"/"+y}
 // Estado: "licencia" (pagado y vigente), "prueba" (dentro de las 24 h) o "bloqueada" (prueba o plan terminados).
 function licEstado(){
@@ -2811,11 +2810,11 @@ async function activarLicencia(texto){
   pruebaBarra();toast((APP_MARCA?APP_MARCA.nombre:"La app")+" activada hasta el "+fechaLarga(r.vence));
   return r;
 }
-function waActivar(plan,t){
+function waActivar(t){
   const nom=negocio.nombre&&!/^mi (negocio|ferreter)/i.test(negocio.nombre)?negocio.nombre:"";
   const est=licEstado();
   const txt="Hola, quiero "+(negocio.licencia?"renovar":"activar")+" "+(APP_MARCA?APP_MARCA.nombre:"la app")+(nom?" en "+nom:"")+"."
-    +(plan&&t?" Plan "+plan.nombre+" por "+t.meses+" meses (S/ "+precioPlan(plan,t)+")"+(!negocio.licencia&&PRUEBA.precio?" + instalación S/ "+PRUEBA.precio:"")+".":"")
+    +(t?" Paquete: "+(negocio.licencia?"":"instalación + ")+t.meses+" meses de licencia ("+soles(t.precio)+").":"")
     +" Código de mi celular: "+codigoCelular();
   return "https://wa.me/"+PRUEBA.wa+"?text="+encodeURIComponent(txt);
 }
@@ -2827,7 +2826,7 @@ function pruebaBarra(){
     document.querySelector("header.top").after(b)}
   const lic=est.tipo==="licencia";
   b.classList.toggle("ultima",lic||est.resta<3*3600e3);
-  $("#prueba-txt").textContent=lic?(est.dias?"Tu plan vence en "+est.dias+" día"+(est.dias===1?"":"s"):"Tu plan vence hoy"):"Prueba gratis: te quedan "+pruebaTexto(est.resta);
+  $("#prueba-txt").textContent=lic?(est.dias?"Tu licencia vence en "+est.dias+" día"+(est.dias===1?"":"s"):"Tu licencia vence hoy"):"Prueba gratis: te quedan "+pruebaTexto(est.resta);
   $("#prueba-activar").textContent=lic?"Renovar":"Activar";
 }
 // Pantalla para activar o renovar. bloqueada=true: no se puede cerrar (prueba o plan terminados).
@@ -2836,34 +2835,31 @@ function pantallaActivar(bloqueada){
   closeSheet();
   const est=licEstado();
   const nv=history.length,np=inv.length,nc=(clientes||[]).filter(c=>!c.ejemplo).length;
-  let plan=PLANES()[0],term=TERMINOS()[0];
+  let term=PAQUETES()[0];
   const precio=el("div",{class:"prueba-precio",id:"lic-precio"}),wa=el("a",{class:"btn primary block prueba-wa",target:"_blank",rel:"noopener",id:"prueba-wa"},"Pedir mi código por WhatsApp");
   const pintar=()=>{
     precio.textContent="";
-    const total=precioPlan(plan,term),bruto=plan.mes*term.meses;
-    put(precio,el("small",null,plan.nombre+" · "+term.meses+" meses"),
-      el("div",null,total<bruto?el("s",null,"S/ "+bruto):null,el("b",null,"S/ "+total)),
-      el("span",null,"S/ "+(Math.round(total/term.meses*10)/10)+" al mes"+(term.dscto?" · ahorras "+term.dscto+"%":"")),
-      !negocio.licencia&&PRUEBA.precio?el("p",null,"Más instalación única S/ "+PRUEBA.precio+(PRUEBA.regular?" (antes S/ "+PRUEBA.regular+")":"")+(PRUEBA.promo?". "+PRUEBA.promo:"")):null);
-    wa.href=waActivar(plan,term);
-    grupoP.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.id===plan.id)));
+    put(precio,el("small",null,(negocio.licencia?"":"Instalación + ")+term.meses+" meses de licencia"),
+      el("div",null,el("b",null,soles(term.precio))),
+      el("span",null,"Un solo pago, sin mensualidades"),
+      PRUEBA.promo?el("p",null,PRUEBA.promo):null);
+    wa.href=waActivar(term);
     grupoT.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.m===term.meses)));
   };
-  const grupoP=el("div",{class:"lic-opc",role:"group","aria-label":"Plan"},...PLANES().map(p=>el("button",{class:"seg","data-id":p.id,onclick:()=>{plan=p;pintar()}},el("b",null,p.nombre),el("small",null,"S/ "+p.mes+" al mes"))));
-  const grupoT=el("div",{class:"lic-opc",role:"group","aria-label":"Meses"},...TERMINOS().map(t=>el("button",{class:"seg","data-m":t.meses,onclick:()=>{term=t;pintar()}},el("b",null,t.meses+" meses"),el("small",null,t.dscto?"−"+t.dscto+"%":"precio normal"))));
+  const grupoT=el("div",{class:"lic-opc",role:"group","aria-label":"Paquete"},...PAQUETES().map(t=>el("button",{class:"seg","data-m":t.meses,onclick:()=>{term=t;pintar()}},el("b",null,t.meses+" meses"),el("small",null,soles(t.precio)))));
   const campo=el("textarea",{id:"lic-code",rows:"3",placeholder:"Pega aquí tu código STK1…",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
   const err=el("p",{class:"flag",role:"alert",hidden:true});
   const go=async e=>{const btn=e.currentTarget;btn.disabled=true;const r=await activarLicencia(campo.value);btn.disabled=false;
     if(r.error){err.hidden=false;err.textContent=r.error}};
   const card=el("div",{class:"gate-card"});
   const fin=el("div",{class:"gate prueba-fin",id:"prueba-fin",role:"dialog","aria-modal":"true","aria-label":"Activar","data-bloq":bloqueada?"1":"0"},card);
-  const titulo=!bloqueada?(negocio.licencia?"Renueva tu plan":"Activa "+(APP_MARCA?APP_MARCA.nombre:"la app")):est.vencida?"Tu plan venció":"Tu prueba de "+(PRUEBA.horas||24)+" horas terminó";
+  const titulo=!bloqueada?(negocio.licencia?"Renueva tu licencia":"Activa "+(APP_MARCA?APP_MARCA.nombre:"la app")):est.vencida?"Tu licencia venció":"Tu prueba de "+(PRUEBA.horas||24)+" horas terminó";
   put(card,el("div",{class:"gate-top"},APP_MARCA?el("img",{class:"gate-logo app-logo",src:APP_MARCA.logo,alt:APP_MARCA.nombre}):null,
       el("div",{class:"gate-biz"},APP_MARCA?APP_MARCA.nombre:"Pedidos")),
     el("h3",{class:"gate-h"},titulo),
     bloqueada?el("p",{class:"hint",style:"text-align:center"},"Tus datos siguen guardados en este celular"+(nv||nc?": "+nv+" venta"+(nv===1?"":"s")+", "+np+" productos y "+nc+" cliente"+(nc===1?"":"s"):"")+". Activa tu licencia para seguir usándolos."):null,
     el("div",{class:"lic-cel"},el("span",null,"Código de este celular"),el("b",{id:"lic-cel"},codigoCelular())),
-    el("b",{class:"lic-h"},"1. Elige tu plan"),grupoP,grupoT,precio,wa,
+    el("b",{class:"lic-h"},"1. Elige tu paquete"),grupoT,precio,wa,
     el("b",{class:"lic-h"},"2. ¿Ya pagaste? Pega tu código"),campo,err,
     el("button",{class:"btn primary block",id:"lic-go",onclick:go},negocio.licencia?"Renovar":"Activar"),
     !bloqueada?el("button",{class:"btn ghost block",id:"lic-cerrar",onclick:()=>{fin.remove();if(!gateEl)document.body.classList.remove("gated")}},est.tipo==="prueba"?"Seguir probando":"Cerrar"):null);

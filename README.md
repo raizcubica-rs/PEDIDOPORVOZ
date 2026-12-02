@@ -38,11 +38,11 @@ El negocio no necesita contar ni cargar su inventario antes de empezar:
 
 **Prueba gratis de 24 horas y licencias:** `https://raizcubica-rs.github.io/PEDIDOPORVOZ/n/prueba/` se instala como **Stockia.pe** y arranca con 60 productos de ferretería (con precio por mayor), ventas, clientes y un pedido de ejemplo ya dictado, sin PIN. Una barra muestra las horas que quedan. A las 24 horas la app se tapa hasta que se active con una **licencia**; los datos no se borran.
 
-- Cada celular tiene un **código de celular** (8 letras, ej. `K7Q2-M9XA`) que se ve en la pantalla de activación. El dueño elige plan (Básico S/100, Empresarial S/150, Premium S/200 al mes) y meses (3, 6 con 10% menos, 12 con 20% menos), y pide su código por WhatsApp (925 463 731) con todo eso escrito.
+- Cada celular tiene un **código de celular** (8 letras, ej. `K7Q2-M9XA`) que se ve en la pantalla de activación. El dueño elige un paquete de un solo pago, sin mensualidad: instalación + 3 meses S/149.90, instalación + 6 meses S/219.90 o 12 meses S/319.90, y pide su código por WhatsApp (925 463 731) con todo eso escrito.
 - La licencia (`STK1.…`) se crea en `crm/licencias.html` (botón “Crear licencia” en Visitas Stockia) y se firma con una clave privada ECDSA P-256 que vive solo en el celular del vendedor; la app solo tiene la clave pública. Sirve para un solo celular y dice plan, meses y fecha de vencimiento. Se pega en la app o se toca el enlace `…/n/prueba/#licencia=STK1.…` (en iPhone, pegar dentro de la app).
 - 7 días antes de vencer, la barra avisa y ofrece Renovar; al vencer, la app se tapa hasta pegar un código nuevo. Atrasar la hora del celular no alarga el plan.
 - Límites: todo vive en el celular. Si se borran los datos del navegador, la app vuelve a empezar vacía y con otro código de celular. Quien tenga la clave privada puede crear licencias: no va en el repositorio.
-- Precios y textos en `negocios/prueba/negocio.json` (`"prueba"`: horas, wa, regular, precio, promo, planes, terminos, licencia). Si se cambian, también en `PLANES`/`TERMINOS` de `crm/licencias.html`.
+- Precios y textos en `negocios/prueba/negocio.json` (`"prueba"`: horas, wa, paquetes, promo opcional, licencia). Si se cambian los paquetes, también en `PAQUETES` de `crm/licencias.html`.
 
 **Yape:** al registrar una venta o cobrar un saldo con Yape, la app pide la foto de la pantalla del Yape, la guarda y abre Compartir con la foto y los datos para enviarla al grupo de WhatsApp (WhatsApp no deja enviar solo a un grupo: se elige el grupo y se toca Enviar). Se apaga en ⚙.
 
